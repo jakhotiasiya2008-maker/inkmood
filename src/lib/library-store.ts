@@ -171,6 +171,8 @@ export interface BookRecord {
   timeCapsules?: TimeCapsuleEntry[];
   soundtrack?: BookSoundtrackItem[];
   blogs?: BookBlogPost[];
+  journeyImages?: Record<string, string>;
+  journeyMusicUrl?: string;
   dateStarted?: string;
   dateFinished?: string;
   rating?: number | null;

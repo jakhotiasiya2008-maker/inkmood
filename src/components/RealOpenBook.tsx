@@ -44,6 +44,13 @@ import {
   CastRightPage,
 } from "./CastSpread";
 import { TimeCapsulePage } from "./TimeCapsulePage";
+import { getBookJourneyOverview } from "@/data/overviews";
+import {
+  JourneyCharactersTrail,
+  JourneyStoryPage,
+  TravellingMusicStop,
+  WaxSealDot,
+} from "./JourneyMapOverview";
 
 const stopFlip = (e: React.SyntheticEvent) => e.stopPropagation();
 
@@ -366,6 +373,7 @@ export function RealOpenBook({
 
   const record = getBookRecord(store, book);
   const theme = record.theme;
+  const journeyOverview = getBookJourneyOverview(book);
   const spoilerMode: SpoilerMode = record.spoilerMode || "safe";
   const showSpoilerPrompt = !record.hasSetProgress || spoilerModalOpen;
   const buyUrl =
@@ -811,7 +819,7 @@ export function RealOpenBook({
             <div className="flex items-center gap-2 text-[#6b2d38]">
               <Swords className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="cat-condensed text-[11px] font-bold uppercase tracking-[0.22em]">
-                Mail-Order Catalogue
+                {journeyOverview ? "Reader's Journey" : "Mail-Order Catalogue"}
               </span>
               <Shield className="h-3.5 w-3.5" aria-hidden="true" />
             </div>
@@ -913,50 +921,59 @@ export function RealOpenBook({
               </tbody>
             </table>
 
-            <div className="rounded border border-[#4a2c18]/35 bg-[#f7ecd0]/75 p-3 text-[13.5px] leading-relaxed text-[#3b2a18]">
-              <p className={descExpanded ? "" : "line-clamp-6"}>
-                {book.metadata?.description ||
-                  "No synopsis is listed for this edition yet. Turn the page to meet the characters or record your own notes."}
-              </p>
-              {book.metadata?.description && book.metadata.description.length > 220 && (
-                <button
-                  type="button"
-                  onClick={() => setDescExpanded((v) => !v)}
-                  className="mt-1 text-[11px] font-semibold text-[#7a1f1f] underline underline-offset-2"
-                >
-                  {descExpanded ? "Read less" : "Read more"}
-                </button>
-              )}
-              <p className="mt-2 border-t border-[#8b5a2b]/25 pt-1.5 font-mono-note text-[9.5px] uppercase tracking-[0.12em] text-[#6e5232]">
-                Source: Open Library
-              </p>
-            </div>
+            {journeyOverview ? (
+              <JourneyStoryPage
+                stops={journeyOverview.storyStops}
+                moodItems={journeyOverview.moodItems}
+              />
+            ) : (
+              <>
+                <div className="rounded border border-[#4a2c18]/35 bg-[#f7ecd0]/75 p-3 text-[13.5px] leading-relaxed text-[#3b2a18]">
+                  <p className={descExpanded ? "" : "line-clamp-6"}>
+                    {book.metadata?.description ||
+                      "No synopsis is listed for this edition yet."}
+                  </p>
+                  {book.metadata?.description && book.metadata.description.length > 220 && (
+                    <button
+                      type="button"
+                      onClick={() => setDescExpanded((v) => !v)}
+                      className="mt-1 text-[11px] font-semibold text-[#7a1f1f] underline underline-offset-2"
+                    >
+                      {descExpanded ? "Read less" : "Read more"}
+                    </button>
+                  )}
+                  <p className="mt-2 border-t border-[#8b5a2b]/25 pt-1.5 font-mono-note text-[9.5px] uppercase tracking-[0.12em] text-[#6e5232]">
+                    Source: Open Library · Overview coming soon
+                  </p>
+                </div>
 
-            <div className="flex flex-wrap justify-center gap-2 pt-1">
-              {(
-                [
-                  ["loved", "Loved"],
-                  ["liked", "Liked"],
-                  ["not_for_me", "Not for me"],
-                ] as const
-              ).map(([val, label]) => {
-                const active = record.sentiment === val;
-                return (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() => patch({ sentiment: active ? null : val })}
-                    className={`rounded-sm border px-2.5 py-0.5 text-[11px] font-semibold transition ${
-                      active
-                        ? "border-[#4a2c18] bg-[#4a2c18] text-[#f5e7c8]"
-                        : "border-[#8b5a2b]/40 bg-[#f6ebd0]/50 text-[#4a2c18] hover:bg-[#f6ebd0]"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
+                <div className="flex flex-wrap justify-center gap-2 pt-1">
+                  {(
+                    [
+                      ["loved", "Loved"],
+                      ["liked", "Liked"],
+                      ["not_for_me", "Not for me"],
+                    ] as const
+                  ).map(([val, label]) => {
+                    const active = record.sentiment === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => patch({ sentiment: active ? null : val })}
+                        className={`rounded-sm border px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                          active
+                            ? "border-[#4a2c18] bg-[#4a2c18] text-[#f5e7c8]"
+                            : "border-[#8b5a2b]/40 bg-[#f6ebd0]/50 text-[#4a2c18] hover:bg-[#f6ebd0]"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
             <div className="mt-auto text-center text-[0.8em]">4</div>
           </div>
         </div>
@@ -991,7 +1008,40 @@ export function RealOpenBook({
                   </button>
                 </div>
 
-                {!ch ? (
+                {journeyOverview ? (
+                  <>
+                    <JourneyCharactersTrail
+                      characters={
+                        slotIdx === 0
+                          ? journeyOverview.characters.slice(0, 3)
+                          : journeyOverview.characters.slice(3)
+                      }
+                      imagesMap={record.journeyImages || {}}
+                      spoilerHidden={
+                        spoilerMode !== "all" && false
+                      }
+                      onUploadImage={(charId, dataUrl) =>
+                        patch({
+                          journeyImages: {
+                            ...(record.journeyImages || {}),
+                            [charId]: dataUrl,
+                          },
+                        })
+                      }
+                    />
+                    {slotIdx === 1 && (
+                      <div className="mt-2 space-y-2">
+                        <TravellingMusicStop
+                          spotifyUrl={record.journeyMusicUrl || ""}
+                          onSaveUrl={(url) => patch({ journeyMusicUrl: url })}
+                        />
+                        <div className="flex justify-center">
+                          <WaxSealDot label="Spoiler-Light Trail" />
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : !ch ? (
                   <div className="my-auto flex flex-col items-center justify-center rounded border border-dashed border-[#4a2c18]/40 bg-[#f7ecd0]/60 p-6 text-center">
                     <Users className="h-7 w-7 text-[#6b2d38]/75" aria-hidden="true" />
                     <p className="mt-2 font-serif-display text-base font-semibold text-[#2b1d10]">
