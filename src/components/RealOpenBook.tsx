@@ -46,11 +46,13 @@ import {
 import { TimeCapsulePage } from "./TimeCapsulePage";
 import { getBookJourneyOverview } from "@/data/overviews";
 import {
-  JourneyCharactersTrail,
   JourneyStoryPage,
-  TravellingMusicStop,
-  WaxSealDot,
 } from "./JourneyMapOverview";
+import {
+  COLLAGE_CHARACTERS,
+  CollageMoodRightPage,
+  CollageSketchLeftPage,
+} from "./CollageSpread";
 
 const stopFlip = (e: React.SyntheticEvent) => e.stopPropagation();
 
@@ -374,6 +376,7 @@ export function RealOpenBook({
   const record = getBookRecord(store, book);
   const theme = record.theme;
   const journeyOverview = getBookJourneyOverview(book);
+  const hpOffset = journeyOverview ? 4 : 0;
   const spoilerMode: SpoilerMode = record.spoilerMode || "safe";
   const showSpoilerPrompt = !record.hasSetProgress || spoilerModalOpen;
   const buyUrl =
@@ -650,17 +653,18 @@ export function RealOpenBook({
       >
         <div className="pointer-events-auto flex min-w-0 flex-1 gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {TABS.map((t) => {
+            const targetPage = t.page === 2 ? 2 : t.page + hpOffset;
             const active =
               t.page === 9
-                ? currentPage >= 9
+                ? currentPage >= 9 + hpOffset
                 : t.page === 2
-                ? currentPage >= 2 && currentPage <= 7
-                : currentPage === t.page;
+                ? currentPage >= 2 && currentPage <= 7 + hpOffset
+                : currentPage === targetPage;
             return (
               <button
                 key={t.page}
                 type="button"
-                onClick={() => flipTo(t.page)}
+                onClick={() => flipTo(targetPage)}
                 className="im-book-btn shrink-0 !px-3 !py-1 !text-[12px]"
                 style={{
                   background: active ? "#6b2d38" : "#4a2c18",
@@ -978,14 +982,12 @@ export function RealOpenBook({
           </div>
         </div>
 
-        {/* OVERVIEW SPREAD 2 (LEFT & RIGHT): MEET THE CHARACTERS (WATTPAD-INTRO STYLE, NO INVENTED DATA) */}
-        {[0, 1].map((slotIdx) => {
-          const ch = (record.characters || [])[slotIdx];
-          const hidden = ch && isAheadSpoiler(ch.spoilerPct > 0, ch.spoilerPct);
-          return (
+        {/* OVERVIEW CHARACTER SPREADS: Harry, Hermione & Ron scrapbook collages for HP; generic otherwise */}
+        {journeyOverview ? (
+          COLLAGE_CHARACTERS.flatMap((cfg, idx) => [
             <div
-              key={`meet-char-${slotIdx}`}
-              className={`im-page im-map-bg ${slotIdx === 0 ? (spreadMode ? "left" : "right") : "right"}`}
+              key={`${cfg.id}-left`}
+              className={`im-page im-map-bg ${spreadMode ? "left" : "right"}`}
               data-density="soft"
             >
               <div
@@ -993,147 +995,169 @@ export function RealOpenBook({
                 onMouseDown={stopFlip}
                 onTouchStart={stopFlip}
                 onWheel={stopFlip}
-                className="im-page-inner gap-3"
+                className="im-page-inner gap-2"
               >
-                <div className="flex items-center justify-between border-b-2 border-[#4a2c18] pb-1">
-                  <h2 className="cat-condensed text-[1.15em] font-bold uppercase tracking-[0.08em] text-[#2b1d10]">
-                    Meet the Characters
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => flipTo(12)}
-                    className="text-[11px] font-semibold text-[#7a1f1f] underline"
-                  >
-                    Add character
-                  </button>
-                </div>
-
-                {journeyOverview ? (
-                  <>
-                    <JourneyCharactersTrail
-                      characters={
-                        slotIdx === 0
-                          ? journeyOverview.characters.slice(0, 3)
-                          : journeyOverview.characters.slice(3)
-                      }
-                      imagesMap={record.journeyImages || {}}
-                      spoilerHidden={
-                        spoilerMode !== "all" && false
-                      }
-                      onUploadImage={(charId, dataUrl) =>
-                        patch({
-                          journeyImages: {
-                            ...(record.journeyImages || {}),
-                            [charId]: dataUrl,
-                          },
-                        })
-                      }
-                    />
-                    {slotIdx === 1 && (
-                      <div className="mt-2 space-y-2">
-                        <TravellingMusicStop
-                          spotifyUrl={record.journeyMusicUrl || ""}
-                          onSaveUrl={(url) => patch({ journeyMusicUrl: url })}
-                        />
-                        <div className="flex justify-center">
-                          <WaxSealDot label="Spoiler-Light Trail" />
-                        </div>
-                      </div>
-                    )}
-                  </>
-                ) : !ch ? (
-                  <div className="my-auto flex flex-col items-center justify-center rounded border border-dashed border-[#4a2c18]/40 bg-[#f7ecd0]/60 p-6 text-center">
-                    <Users className="h-7 w-7 text-[#6b2d38]/75" aria-hidden="true" />
-                    <p className="mt-2 font-serif-display text-base font-semibold text-[#2b1d10]">
-                      No character entry here yet
-                    </p>
-                    <p className="mt-1 text-[12px] italic text-[#5c462f]">
-                      Characters you add in Community appear here automatically.
-                    </p>
+                <CollageSketchLeftPage
+                  config={cfg}
+                  uploadedSrc={(record.journeyImages || {})[cfg.id]}
+                  onUpload={(dataUrl) =>
+                    patch({
+                      journeyImages: {
+                        ...(record.journeyImages || {}),
+                        [cfg.id]: dataUrl,
+                      },
+                    })
+                  }
+                  onOpenCharactersTab={() => flipTo(16)}
+                  musicUrl={record.journeyMusicUrl || ""}
+                  onSaveMusicUrl={(url) => patch({ journeyMusicUrl: url })}
+                  spoilerHidden={false}
+                  pageNum={5 + idx * 2}
+                />
+              </div>
+            </div>,
+            <div
+              key={`${cfg.id}-right`}
+              className="im-page im-map-bg right"
+              data-density="soft"
+            >
+              <div
+                onPointerDown={stopFlip}
+                onMouseDown={stopFlip}
+                onTouchStart={stopFlip}
+                onWheel={stopFlip}
+                className="im-page-inner gap-2"
+              >
+                <CollageMoodRightPage
+                  config={cfg}
+                  spoilerHidden={false}
+                  pageNum={6 + idx * 2}
+                />
+              </div>
+            </div>,
+          ])
+        ) : (
+          [0, 1].map((slotIdx) => {
+            const ch = (record.characters || [])[slotIdx];
+            const hidden = ch && isAheadSpoiler(ch.spoilerPct > 0, ch.spoilerPct);
+            return (
+              <div
+                key={`meet-char-${slotIdx}`}
+                className={`im-page im-map-bg ${slotIdx === 0 ? (spreadMode ? "left" : "right") : "right"}`}
+                data-density="soft"
+              >
+                <div
+                  onPointerDown={stopFlip}
+                  onMouseDown={stopFlip}
+                  onTouchStart={stopFlip}
+                  onWheel={stopFlip}
+                  className="im-page-inner gap-3"
+                >
+                  <div className="flex items-center justify-between border-b-2 border-[#4a2c18] pb-1">
+                    <h2 className="cat-condensed text-[1.15em] font-bold uppercase tracking-[0.08em] text-[#2b1d10]">
+                      Meet the Characters
+                    </h2>
                     <button
                       type="button"
                       onClick={() => flipTo(12)}
-                      className="im-book-btn mt-3 !px-3 !py-1 !text-[12px]"
+                      className="text-[11px] font-semibold text-[#7a1f1f] underline"
                     >
                       Add character
                     </button>
                   </div>
-                ) : (
-                  <div className="flex flex-1 flex-col items-center gap-2.5 text-center">
-                    <div className="flex h-28 w-24 items-center justify-center overflow-hidden rounded-t-full border-4 border-double border-[#4a2c18] bg-[#e5d2a7] shadow-inner">
-                      {ch.images?.[0]?.src && !hidden ? (
-                        <img
-                          src={ch.images[0].src}
-                          alt={ch.name}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <span className="font-serif-display text-2xl font-semibold text-[#4a2c18]/80">
-                          {hidden
-                            ? "?"
-                            : ch.name
-                                .split(/\s+/)
-                                .map((w) => w[0])
-                                .slice(0, 2)
-                                .join("")}
-                        </span>
-                      )}
-                    </div>
 
-                    <div>
-                      <p className="cat-condensed text-[1.25em] font-bold uppercase tracking-[0.04em] text-[#2b1d10]">
-                        {hidden ? "Spoiler Character" : ch.name}{" "}
-                        {ch.isSample && (
-                          <span className="font-serif-display text-[11px] font-normal italic lowercase text-[#6e5232]">
-                            (sample)
+                  {!ch ? (
+                    <div className="my-auto flex flex-col items-center justify-center rounded border border-dashed border-[#4a2c18]/40 bg-[#f7ecd0]/60 p-6 text-center">
+                      <Users className="h-7 w-7 text-[#6b2d38]/75" aria-hidden="true" />
+                      <p className="mt-2 font-serif-display text-base font-semibold text-[#2b1d10]">
+                        No character entry here yet
+                      </p>
+                      <p className="mt-1 text-[12px] italic text-[#5c462f]">
+                        Characters you add in Community appear here automatically.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => flipTo(12)}
+                        className="im-book-btn mt-3 !px-3 !py-1 !text-[12px]"
+                      >
+                        Add character
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-1 flex-col items-center gap-2.5 text-center">
+                      <div className="flex h-28 w-24 items-center justify-center overflow-hidden rounded-t-full border-4 border-double border-[#4a2c18] bg-[#e5d2a7] shadow-inner">
+                        {ch.images?.[0]?.src && !hidden ? (
+                          <img
+                            src={ch.images[0].src}
+                            alt={ch.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span className="font-serif-display text-2xl font-semibold text-[#4a2c18]/80">
+                            {hidden
+                              ? "?"
+                              : ch.name
+                                  .split(/\s+/)
+                                  .map((w) => w[0])
+                                  .slice(0, 2)
+                                  .join("")}
                           </span>
                         )}
-                      </p>
-                      <p className={`mt-0.5 text-[12.5px] italic text-[#5c462f] ${hidden ? "blur-xs select-none" : ""}`}>
-                        {ch.roleNote}
-                      </p>
-                    </div>
+                      </div>
 
-                    {/* Three traits */}
-                    <div className="flex flex-wrap justify-center gap-1.5">
-                      {(ch.traits || []).slice(0, 3).map((tr) => (
-                        <span
-                          key={tr}
-                          className="rounded-sm border border-[#4a2c18]/40 bg-[#f7ecd0]/80 px-2 py-0.5 text-[11px] font-medium text-[#3b2a18]"
-                        >
-                          {tr}
-                        </span>
-                      ))}
-                    </div>
+                      <div>
+                        <p className="cat-condensed text-[1.25em] font-bold uppercase tracking-[0.04em] text-[#2b1d10]">
+                          {hidden ? "Spoiler Character" : ch.name}{" "}
+                          {ch.isSample && (
+                            <span className="font-serif-display text-[11px] font-normal italic lowercase text-[#6e5232]">
+                              (sample)
+                            </span>
+                          )}
+                        </p>
+                        <p className={`mt-0.5 text-[12.5px] italic text-[#5c462f] ${hidden ? "blur-xs select-none" : ""}`}>
+                          {ch.roleNote}
+                        </p>
+                      </div>
 
-                    {/* Small aesthetic collage: colour swatches & quote */}
-                    <div className="w-full rounded border border-[#4a2c18]/30 bg-[#f7ecd0]/70 p-2.5">
-                      <div className="mb-1.5 flex justify-center gap-1.5">
-                        {["#5d1f22", "#1e3d2d", "#7b5a1e", "#2b1d10"].map((sw) => (
+                      <div className="flex flex-wrap justify-center gap-1.5">
+                        {(ch.traits || []).slice(0, 3).map((tr) => (
                           <span
-                            key={sw}
-                            aria-hidden="true"
-                            className="h-4 w-6 rounded-[1px] border border-[#4a2c18]/30"
-                            style={{ backgroundColor: sw }}
-                          />
+                            key={tr}
+                            className="rounded-sm border border-[#4a2c18]/40 bg-[#f7ecd0]/80 px-2 py-0.5 text-[11px] font-medium text-[#3b2a18]"
+                          >
+                            {tr}
+                          </span>
                         ))}
                       </div>
-                      {ch.quotes?.[0] && (
-                        <p className={`text-[12px] italic text-[#3b2a18] ${hidden ? "blur-xs select-none" : ""}`}>
-                          “{ch.quotes[0]}”
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                )}
 
-                <div className="mt-auto text-center text-[0.8em]">
-                  {slotIdx === 0 ? 5 : 6}
+                      <div className="w-full rounded border border-[#4a2c18]/30 bg-[#f7ecd0]/70 p-2.5">
+                        <div className="mb-1.5 flex justify-center gap-1.5">
+                          {["#5d1f22", "#1e3d2d", "#7b5a1e", "#2b1d10"].map((sw) => (
+                            <span
+                              key={sw}
+                              aria-hidden="true"
+                              className="h-4 w-6 rounded-[1px] border border-[#4a2c18]/30"
+                              style={{ backgroundColor: sw }}
+                            />
+                          ))}
+                        </div>
+                        {ch.quotes?.[0] && (
+                          <p className={`text-[12px] italic text-[#3b2a18] ${hidden ? "blur-xs select-none" : ""}`}>
+                            “{ch.quotes[0]}”
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="mt-auto text-center text-[0.8em]">
+                    {slotIdx === 0 ? 5 : 6}
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
 
         {/* OVERVIEW SPREAD 3 (LEFT): MY NOTES & QUOTES */}
         <div

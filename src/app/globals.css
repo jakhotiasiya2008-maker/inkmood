@@ -472,12 +472,66 @@ body {
 .im-page-inner {
   height: 100%;
   box-sizing: border-box;
-  padding: 64px 10% 96px;
+  padding: 68px 10% 98px;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
   font-size: clamp(16px, 2.2vh, 21px);
   line-height: 1.5;
+}
+
+/* ============================================================
+   SCRAPBOOK COLLAGE OVERVIEW — TORN PAPER, TAPE & FOOTPRINTS
+   ============================================================ */
+
+.sc-torn-label {
+  display: inline-block;
+  padding: 4px 12px;
+  background: #f6ecd2;
+  color: #2e1f12;
+  font-family: var(--font-caveat), "Caveat", cursive;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.1;
+  box-shadow: 0 2px 5px rgba(58, 34, 14, 0.25);
+  clip-path: polygon(
+    2% 8%, 14% 0%, 33% 6%, 54% 1%, 76% 7%, 96% 2%,
+    100% 34%, 97% 68%, 99% 95%, 82% 100%, 60% 94%, 38% 99%,
+    16% 93%, 0% 96%, 3% 56%
+  );
+}
+
+.sc-washi-tape {
+  position: absolute;
+  height: 18px;
+  width: 68px;
+  background: rgba(226, 200, 148, 0.62);
+  border-left: 1px dashed rgba(130, 96, 52, 0.35);
+  border-right: 1px dashed rgba(130, 96, 52, 0.35);
+  box-shadow: 0 1px 3px rgba(48, 28, 12, 0.2);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.sc-handwritten {
+  font-family: var(--font-caveat), "Caveat", cursive;
+  color: #362415;
+}
+
+@keyframes scFootstep {
+  0%, 100% { opacity: 0.25; }
+  40%, 80% { opacity: 0.85; }
+}
+
+.sc-footprint {
+  animation: scFootstep 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-footprint {
+    animation: none !important;
+    opacity: 0.72 !important;
+  }
 }
 
 .im-page.left /* Faint vintage engraved map lines behind sepia catalogue text */
