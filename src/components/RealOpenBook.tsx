@@ -8,14 +8,13 @@ import {
   Clock,
   ExternalLink,
   ImagePlus,
-  LayoutGrid,
   MessageSquare,
-  Music,
-  PenLine,
   Plus,
+  Shield,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Swords,
   Trash2,
   Users,
   X,
@@ -49,27 +48,29 @@ const stopFlip = (e: React.SyntheticEvent) => e.stopPropagation();
 
 const TABS = [
   { page: 2, label: "Overview" },
-  { page: 3, label: "Reviews" },
-  { page: 4, label: "Community" },
+  { page: 4, label: "Reviews" },
+  { page: 5, label: "Community" },
 ];
 
 const COMMUNITY_TILES = [
-  { id: "talk", page: 5, label: "Talk", icon: MessageSquare },
-  { id: "create", page: 6, label: "Create", icon: Sparkles },
+  { id: "talk", page: 6, label: "Talk", icon: MessageSquare },
+  { id: "aesthetics", page: 12, label: "Aesthetics", icon: Sparkles },
   { id: "characters", page: 8, label: "Characters", icon: Users },
-  { id: "capsule", page: 14, label: "Time Capsule", icon: Clock },
+  { id: "capsule", page: 13, label: "Time Capsule", icon: Clock },
 ];
 
 const TALK_TABS = [
-  { page: 5, label: "Discussion" },
+  { page: 6, label: "Discussion" },
   { page: 7, label: "Clubs" },
-  { page: 13, label: "Blogs" },
 ];
 
-const CREATE_TABS = [
-  { page: 6, label: "Aesthetics" },
-  { page: 12, label: "Soundtrack" },
-];
+function catalogueNumber(key: string): string {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) {
+    h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  return `IM-${String(1000 + (h % 9000))}`;
+}
 
 function CommunitySubNav({
   activePage,
@@ -91,7 +92,7 @@ function CommunitySubNav({
       <div>
         <button
           type="button"
-          onClick={() => onJump(4)}
+          onClick={() => onJump(5)}
           className="text-[12px] font-semibold text-[#4a2c18] underline-offset-4 hover:text-[#6b2d38] hover:underline"
         >
           ← Back to Community
@@ -219,7 +220,10 @@ export function RealOpenBook({
   const [showClubForm, setShowClubForm] = useState(false);
   const [showBlogForm, setShowBlogForm] = useState(false);
   const [showBoardForm, setShowBoardForm] = useState(false);
-  const [showSongForm, setShowSongForm] = useState(false);
+  const [descExpanded, setDescExpanded] = useState(false);
+  const [overviewSection, setOverviewSection] = useState<
+    "notes" | "similar" | "buy" | null
+  >("notes");
 
   // Lock background page scroll while book is open full-screen
   useEffect(() => {
@@ -636,8 +640,10 @@ export function RealOpenBook({
         <div className="pointer-events-auto flex min-w-0 flex-1 gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {TABS.map((t) => {
             const active =
-              t.page === 4
-                ? currentPage >= 4
+              t.page === 5
+                ? currentPage >= 5
+                : t.page === 2
+                ? currentPage === 2 || currentPage === 3
                 : currentPage === t.page;
             return (
               <button
@@ -717,8 +723,8 @@ export function RealOpenBook({
             >
               {[
                 { page: 2, label: "Overview" },
-                { page: 3, label: "Reviews" },
-                { page: 4, label: "Community" },
+                { page: 4, label: "Reviews" },
+                { page: 5, label: "Community" },
               ].map((item) => (
                 <button
                   key={item.page}
@@ -734,7 +740,7 @@ export function RealOpenBook({
           </div>
         </div>
 
-        {/* PAGE 3: OVERVIEW */}
+        {/* PAGE 3 (LEFT): OVERVIEW SHOWPIECE — WARRIOR'S ARMOURY CATALOGUE */}
         <div
           className={`im-page ${spreadMode ? "left" : "right"}`}
           data-density="soft"
@@ -743,61 +749,252 @@ export function RealOpenBook({
             onPointerDown={stopFlip}
             onMouseDown={stopFlip}
             onTouchStart={stopFlip}
-            className="im-page-inner gap-4"
+            onWheel={stopFlip}
+            className="im-page-inner items-center justify-center gap-4 text-center"
           >
-            <h2 className="text-center text-[1.7em] font-semibold">Overview</h2>
-            <p className="text-center italic opacity-80">
-              {book.title} — {book.author}
-              {book.first_publish_year ? ` (${book.first_publish_year})` : ""}
-            </p>
-            {book.metadata?.description && (
-              <p className="text-[0.88em] leading-relaxed">
-                {book.metadata.description}
-              </p>
-            )}
-            <div className="flex flex-wrap justify-center gap-2 pt-2">
-              {(
-                [
-                  ["want_to_read", "Want to read"],
-                  ["reading", "Reading"],
-                  ["finished", "Finished"],
-                ] as Array<[ReadingShelfStatus, string]>
-              ).map(([val, label]) => (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() => patch({ status: val })}
-                  className="im-book-btn !px-3 !py-1 !text-[13px]"
-                  style={{
-                    background: record.status === val ? "#6b2d38" : "#4a2c18",
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
+            <div className="flex items-center gap-2 text-[#6b2d38]">
+              <Swords className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="cat-condensed text-[11px] font-bold uppercase tracking-[0.22em]">
+                Armoury Catalogue
+              </span>
+              <Shield className="h-3.5 w-3.5" aria-hidden="true" />
             </div>
-            <div className="flex justify-center">
-              <a
-                href={buyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[0.85em] font-semibold text-[#4a2c18] underline"
-              >
-                <ShoppingBag className="h-3.5 w-3.5" />
-                Buy a copy
-                <ExternalLink className="h-3 w-3" />
-              </a>
+
+            {/* Engraved double-ruled display frame holding the book cover */}
+            <div className="border-4 border-double border-[#4a2c18] bg-[#f4e6c2]/70 p-3 shadow-[inset_0_0_0_1px_rgba(139,90,43,0.45),0_16px_30px_-14px_rgba(40,20,5,0.5)]">
+              <BookCover
+                title={book.title}
+                author={book.author}
+                src={book.cover_url}
+                className="aspect-[2/3] h-auto w-[180px] rounded-none border border-[#8b5a2b]/50 sm:w-[225px]"
+              />
+            </div>
+
+            <div className="max-w-xs border-t border-b border-[#4a2c18]/40 py-2.5">
+              <p className="font-mono-note text-[10px] uppercase tracking-[0.2em] text-[#7a1f1f]">
+                Cat. No. {catalogueNumber(book.open_library_key)}
+              </p>
+              <h2 className="cat-condensed mt-1 text-[1.45em] font-bold uppercase leading-tight tracking-[0.04em] text-[#2b1d10]">
+                {book.title}
+              </h2>
+              <p className="mt-0.5 text-[14px] italic text-[#5c462f]">
+                {book.author}
+              </p>
             </div>
             <div className="mt-auto text-center text-[0.8em]">3</div>
           </div>
         </div>
 
-        {/* PAGE 4 (RIGHT): REVIEWS */}
+        {/* PAGE 4 (RIGHT): OVERVIEW SPECIFICATIONS — WARRIOR'S ARMOURY CATALOGUE */}
         <div className="im-page right" data-density="soft">
           <div
             onPointerDown={stopFlip}
             onMouseDown={stopFlip}
             onTouchStart={stopFlip}
+            onWheel={stopFlip}
+            className="im-page-inner gap-3.5"
+          >
+            <div className="flex items-center justify-between border-b-2 border-[#4a2c18] pb-1.5">
+              <h2 className="cat-condensed text-[1.25em] font-bold uppercase tracking-[0.08em] text-[#2b1d10]">
+                Specifications
+              </h2>
+              <Shield className="h-4 w-4 text-[#6b2d38]" aria-hidden="true" />
+            </div>
+
+            {/* Short ruled spec table */}
+            <table className="w-full border-collapse text-[13px]">
+              <tbody>
+                <tr className="border-b border-[#4a2c18]/30">
+                  <th className="py-1.5 text-left font-normal uppercase tracking-[0.12em] text-[#6e5232]">
+                    First published
+                  </th>
+                  <td className="py-1.5 text-right font-semibold text-[#2b1d10]">
+                    {book.first_publish_year || "Classic edition"}
+                  </td>
+                </tr>
+                <tr className="border-b border-[#4a2c18]/30">
+                  <th className="py-1.5 text-left font-normal uppercase tracking-[0.12em] text-[#6e5232]">
+                    Pages
+                  </th>
+                  <td className="py-1.5 text-right font-semibold text-[#2b1d10]">
+                    {record.progress.totalPages || book.total_pages || "—"}
+                  </td>
+                </tr>
+                <tr className="border-b border-[#4a2c18]/30">
+                  <th className="py-1.5 text-left font-normal uppercase tracking-[0.12em] text-[#6e5232]">
+                    Genre
+                  </th>
+                  <td className="py-1.5 text-right font-semibold text-[#2b1d10]">
+                    {book.metadata?.genre || "Fiction"}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            {/* Three stamp-style reading status buttons */}
+            <div className="flex flex-wrap justify-center gap-2 pt-1">
+              {(
+                [
+                  ["want_to_read", "Want to Read"],
+                  ["reading", "Reading"],
+                  ["finished", "Finished"],
+                ] as Array<[ReadingShelfStatus, string]>
+              ).map(([val, label]) => {
+                const active = record.status === val;
+                return (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => patch({ status: val })}
+                    className={`border-2 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] transition ${
+                      active
+                        ? "border-[#7a1f1f] bg-[#7a1f1f]/12 text-[#7a1f1f] shadow-[inset_0_0_0_1px_rgba(122,31,31,0.35)]"
+                        : "border-[#4a2c18]/45 bg-transparent text-[#4a2c18] hover:border-[#4a2c18]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Loved, Liked, Not for me */}
+            <div className="flex flex-wrap justify-center gap-2">
+              {(
+                [
+                  ["loved", "Loved"],
+                  ["liked", "Liked"],
+                  ["not_for_me", "Not for me"],
+                ] as const
+              ).map(([val, label]) => {
+                const active = record.sentiment === val;
+                return (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() =>
+                      patch({ sentiment: active ? null : val })
+                    }
+                    className={`rounded-sm border px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                      active
+                        ? "border-[#4a2c18] bg-[#4a2c18] text-[#f5e7c8]"
+                        : "border-[#8b5a2b]/40 bg-[#f6ebd0]/50 text-[#4a2c18] hover:bg-[#f6ebd0]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Short description with Read more */}
+            {book.metadata?.description && (
+              <div className="text-[13px] leading-relaxed text-[#3b2a18]">
+                <p className={descExpanded ? "" : "line-clamp-3"}>
+                  {book.metadata.description}
+                </p>
+                {book.metadata.description.length > 140 && (
+                  <button
+                    type="button"
+                    onClick={() => setDescExpanded((v) => !v)}
+                    className="mt-0.5 text-[11px] font-semibold text-[#7a1f1f] underline underline-offset-2"
+                  >
+                    {descExpanded ? "Read less" : "Read more"}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Three labelled sections opening one at a time */}
+            <div className="mt-1 space-y-2 border-t border-[#4a2c18]/35 pt-2.5">
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    ["notes", "My Notes & Quotes"],
+                    ["similar", "Similar Books"],
+                    ["buy", "Where to Buy"],
+                  ] as const
+                ).map(([id, label]) => {
+                  const open = overviewSection === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() =>
+                        setOverviewSection(open ? null : id)
+                      }
+                      className={`rounded-sm border px-2.5 py-1 text-[11px] font-semibold transition ${
+                        open
+                          ? "border-[#6b2d38] bg-[#6b2d38] text-[#f8ecd2]"
+                          : "border-[#8b5a2b]/45 bg-[#f6ebd0]/60 text-[#3b2a18] hover:bg-[#f6ebd0]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {overviewSection === "notes" && (
+                <textarea
+                  value={record.notes}
+                  onChange={(e) => patch({ notes: e.target.value })}
+                  rows={3}
+                  placeholder="Keep private quotes, favorite passages, or quiet thoughts..."
+                  className="w-full rounded border border-[#8b5a2b]/45 bg-[#f8edd1]/90 p-2 text-[13px] outline-none"
+                />
+              )}
+
+              {overviewSection === "similar" && (
+                <div className="rounded border border-[#8b5a2b]/35 bg-[#f6ebd0]/60 p-2.5 text-[12px]">
+                  {store.books
+                    .filter((b) => b.open_library_key !== book.open_library_key)
+                    .slice(0, 3)
+                    .map((sim) => (
+                      <p key={sim.open_library_key} className="py-1 border-b last:border-b-0 border-[#8b5a2b]/20">
+                        <strong className="text-[#2b1d10]">{sim.title}</strong>{" "}
+                        <span className="italic text-[#5c462f]">
+                          by {sim.author}
+                        </span>
+                        {sim.author === book.author ? " · More by this author" : ""}
+                      </p>
+                    ))}
+                </div>
+              )}
+
+              {overviewSection === "buy" && (
+                <div className="rounded border border-[#8b5a2b]/35 bg-[#f6ebd0]/60 p-2.5 text-[12px]">
+                  <a
+                    href={buyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-semibold text-[#7a1f1f] underline"
+                  >
+                    <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+                    Buy a copy online
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                  <p className="mt-1 text-[11px] italic opacity-75">
+                    Affiliate disclosure: Inkmood may earn a small commission from qualifying book purchases at no extra cost to you.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-auto text-center text-[0.8em]">4</div>
+          </div>
+        </div>
+
+        {/* PAGE 5 (LEFT): REVIEWS */}
+        <div
+          className={`im-page ${spreadMode ? "left" : "right"}`}
+          data-density="soft"
+        >
+          <div
+            onPointerDown={stopFlip}
+            onMouseDown={stopFlip}
+            onTouchStart={stopFlip}
+            onWheel={stopFlip}
             className="im-page-inner gap-3"
           >
             <h2 className="text-center text-[1.7em] font-semibold">Reviews</h2>
@@ -869,15 +1066,12 @@ export function RealOpenBook({
                 );
               })}
             </div>
-            <div className="mt-auto text-center text-[0.8em]">4</div>
+            <div className="mt-auto text-center text-[0.8em]">5</div>
           </div>
         </div>
 
-        {/* PAGE 5 (LEFT): COMMUNITY INDEX — 2x2 LARGE TILES (NO ICON ROW, NO PAGE NUMBERS) */}
-        <div
-          className={`im-page ${spreadMode ? "left" : "right"}`}
-          data-density="soft"
-        >
+        {/* PAGE 6 (RIGHT): COMMUNITY INDEX — 2x2 LARGE TILES (NO BLOGS/SOUNDTRACK) */}
+        <div className="im-page right" data-density="soft">
           <div
             onPointerDown={stopFlip}
             onMouseDown={stopFlip}
@@ -909,12 +1103,15 @@ export function RealOpenBook({
                 );
               })}
             </div>
-            <div className="mt-auto text-center text-[0.8em]">5</div>
+            <div className="mt-auto text-center text-[0.8em]">6</div>
           </div>
         </div>
 
-        {/* PAGE 6 (RIGHT): DISCUSSION (ONE-COLUMN FEED, COLLAPSIBLE FORM, SAMPLE FALLBACK) */}
-        <div className="im-page right" data-density="soft">
+        {/* PAGE 7 (LEFT): DISCUSSION (ONE-COLUMN FEED, COLLAPSIBLE FORM, SAMPLE FALLBACK) */}
+        <div
+          className={`im-page ${spreadMode ? "left" : "right"}`}
+          data-density="soft"
+        >
           <div
             onPointerDown={stopFlip}
             onMouseDown={stopFlip}
@@ -922,7 +1119,7 @@ export function RealOpenBook({
             onWheel={stopFlip}
             className="im-page-inner gap-3"
           >
-            <CommunitySubNav activePage={5} tabs={TALK_TABS} onJump={flipTo} />
+            <CommunitySubNav activePage={6} tabs={TALK_TABS} onJump={flipTo} />
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[1.45em] font-semibold">Discussion</h2>
               <button
@@ -1091,171 +1288,6 @@ export function RealOpenBook({
           </div>
         </div>
 
-        {/* PAGE 7 (LEFT): AESTHETICS (GRID OF MOOD BOARDS, TAP TO OPEN) */}
-        <div
-          className={`im-page ${spreadMode ? "left" : "right"}`}
-          data-density="soft"
-        >
-          <div
-            onPointerDown={stopFlip}
-            onMouseDown={stopFlip}
-            onTouchStart={stopFlip}
-            onWheel={stopFlip}
-            className="im-page-inner gap-3"
-          >
-            <CommunitySubNav activePage={6} tabs={CREATE_TABS} onJump={flipTo} />
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[1.45em] font-semibold">Aesthetics</h2>
-              <button
-                type="button"
-                onClick={() => setShowBoardForm((v) => !v)}
-                className="im-book-btn !px-3 !py-1 !text-[12px]"
-              >
-                {showBoardForm ? "Cancel" : "Add to board"}
-              </button>
-            </div>
-            {showBoardForm && (
-              <div className="space-y-2 rounded border border-[#8b5a2b]/35 bg-[#f6ebd0]/65 p-2.5">
-                <div className="grid grid-cols-2 gap-1.5 text-[12px]">
-                  {BOOK_COLOR_THEMES.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => patch({ theme: t })}
-                      className={`rounded border px-2 py-1.5 text-left font-semibold ${
-                        record.theme.id === t.id ? "ring-2 ring-[#3b2a18]" : ""
-                      }`}
-                      style={{ backgroundColor: t.bg, color: t.text }}
-                    >
-                      {t.name}
-                    </button>
-                  ))}
-                </div>
-                <form
-                  onSubmit={(e) => {
-                    handleAddQuote(e);
-                    setShowBoardForm(false);
-                  }}
-                  className="flex gap-1.5 text-[13px]"
-                >
-                  <input
-                    value={boardQuote}
-                    onChange={(e) => setBoardQuote(e.target.value)}
-                    placeholder="Add quote..."
-                    className="flex-1 rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
-                  />
-                  <button type="submit" className="im-book-btn inline-flex items-center gap-1 !px-2.5 !py-1 !text-[12px]">
-                    <Plus className="h-3 w-3" /> Add
-                  </button>
-                </form>
-                <div className="flex items-center justify-between text-[12px]">
-                  <label className="flex items-center gap-1">
-                    <input
-                      type="checkbox"
-                      checked={rightsChecked}
-                      onChange={(e) => setRightsChecked(e.target.checked)}
-                    />
-                    <ShieldCheck className="h-3 w-3" /> Rights confirmed
-                  </label>
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleUploadImage}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    className="im-book-btn inline-flex items-center gap-1 !px-2.5 !py-1 !text-[11px]"
-                  >
-                    <ImagePlus className="h-3 w-3" /> Upload
-                  </button>
-                </div>
-              </div>
-            )}
-            {record.boardItems.length === 0 && (
-              <p className="py-4 text-center text-[13px] italic opacity-75">
-                Be the first to share a thought.
-              </p>
-            )}
-            <div className="grid grid-cols-2 gap-2.5 text-[13px]">
-              {record.boardItems.map((it) => (
-                <div
-                  key={it.id}
-                  className="overflow-hidden rounded-md border border-[#8b5a2b]/35 bg-[#f6ebd0]/70 shadow-xs"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setOpenBoardItem(it)}
-                    className="block w-full p-2 text-left transition hover:bg-[#f6ebd0]"
-                    aria-label={`Open mood board: ${it.label || "Quote"}`}
-                  >
-                    {it.type === "image" ? (
-                      <img
-                        src={it.content}
-                        alt={it.label || "Board"}
-                        className="h-24 w-full rounded object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-24 items-center justify-center rounded border border-[#8b5a2b]/20 bg-[#efe0b9]/65 p-2 text-center">
-                        <p className="line-clamp-3 italic">“{it.content}”</p>
-                      </div>
-                    )}
-                    <p className="mt-1 truncate text-[10px] uppercase tracking-wider text-[#6e5232]">
-                      {it.label || "Tap to open"}
-                    </p>
-                  </button>
-                  <div className="border-t border-[#8b5a2b]/20 px-2 py-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        patch({
-                          boardItems: record.boardItems.filter(
-                            (x) => x.id !== it.id
-                          ),
-                        })
-                      }
-                      className="inline-flex items-center gap-1 text-[11px] opacity-70 hover:opacity-100"
-                    >
-                      <Trash2 className="h-3 w-3" /> Remove
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            {openBoardItem && (
-              <div className="rounded-md border border-[#6b2d38]/45 bg-[#f8edd1] p-3 shadow-md">
-                <div className="mb-1.5 flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6b2d38]">
-                    {openBoardItem.label || "Mood Board"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setOpenBoardItem(null)}
-                    aria-label="Close mood board view"
-                    className="rounded p-0.5 text-[#4a2c18] hover:bg-[#8b5a2b]/15"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                {openBoardItem.type === "image" ? (
-                  <img
-                    src={openBoardItem.content}
-                    alt={openBoardItem.label || "Expanded mood board"}
-                    className="max-h-56 w-full rounded object-contain"
-                  />
-                ) : (
-                  <p className="py-2 text-center text-[15px] italic leading-relaxed text-[#2b1d10]">
-                    “{openBoardItem.content}”
-                  </p>
-                )}
-              </div>
-            )}
-            <div className="mt-auto text-center text-[0.8em]">7</div>
-          </div>
-        </div>
-
         {/* PAGE 8 (RIGHT): CLUBS */}
         <div className="im-page right" data-density="soft">
           <div
@@ -1420,7 +1452,7 @@ export function RealOpenBook({
           </div>
         </div>
 
-        {/* PAGE 13 (LEFT): SOUNDTRACK */}
+        {/* PAGE 13 (LEFT): AESTHETICS (MOOD BOARDS GRID, TAP TO OPEN) */}
         <div
           className={`im-page ${spreadMode ? "left" : "right"}`}
           data-density="soft"
@@ -1432,104 +1464,160 @@ export function RealOpenBook({
             onWheel={stopFlip}
             className="im-page-inner gap-3"
           >
-            <CommunitySubNav activePage={12} tabs={CREATE_TABS} onJump={flipTo} />
+            <CommunitySubNav activePage={12} onJump={flipTo} />
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[1.45em] font-semibold">Soundtrack</h2>
+              <h2 className="text-[1.45em] font-semibold">Aesthetics</h2>
               <button
                 type="button"
-                onClick={() => setShowSongForm((v) => !v)}
+                onClick={() => setShowBoardForm((v) => !v)}
                 className="im-book-btn !px-3 !py-1 !text-[12px]"
               >
-                {showSongForm ? "Cancel" : "Add a track"}
+                {showBoardForm ? "Cancel" : "Add to board"}
               </button>
             </div>
-            {showSongForm && (
-              <form
-                onSubmit={(e) => {
-                  handleAddSong(e);
-                  setShowSongForm(false);
-                }}
-                className="space-y-1.5 rounded border border-[#8b5a2b]/35 bg-[#f6ebd0]/65 p-2.5 text-[13px]"
-              >
-                <input
-                  value={songTitle}
-                  onChange={(e) => setSongTitle(e.target.value)}
-                  placeholder="Track or playlist name..."
-                  className="w-full rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
-                />
-                <input
-                  value={songUrl}
-                  onChange={(e) => setSongUrl(e.target.value)}
-                  placeholder="https://open.spotify.com/track/..."
-                  className="w-full rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
-                />
-                <button type="submit" className="im-book-btn !px-3 !py-1 !text-[12px]">
-                  Add track
-                </button>
-              </form>
-            )}
-            <div className="space-y-2.5 text-[13px]">
-              {(record.soundtrack || []).length === 0 ? (
-                <p className="py-4 text-center italic opacity-75">
-                  Be the first to share a thought.
-                </p>
-              ) : (
-                (record.soundtrack || []).map((s) => {
-                  const embed = getSpotifyEmbedUrl(s.spotifyUrl);
-                  return (
-                    <div
-                      key={s.id}
-                      className="rounded border border-[#8b5a2b]/30 bg-[#f6ebd0]/50 p-2.5"
+            {showBoardForm && (
+              <div className="space-y-2 rounded border border-[#8b5a2b]/35 bg-[#f6ebd0]/65 p-2.5">
+                <div className="grid grid-cols-2 gap-1.5 text-[12px]">
+                  {BOOK_COLOR_THEMES.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => patch({ theme: t })}
+                      className={`rounded border px-2 py-1.5 text-left font-semibold ${
+                        record.theme.id === t.id ? "ring-2 ring-[#3b2a18]" : ""
+                      }`}
+                      style={{ backgroundColor: t.bg, color: t.text }}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-semibold">{s.title}</p>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            patch({
-                              soundtrack: (record.soundtrack || []).map((x) =>
-                                x.id === s.id
-                                  ? { ...x, upvotes: x.upvotes + 1 }
-                                  : x
-                              ),
-                            })
-                          }
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6b2d38]"
-                        >
-                          <ArrowBigUp className="h-3.5 w-3.5" />
-                          {s.upvotes}
-                        </button>
+                      {t.name}
+                    </button>
+                  ))}
+                </div>
+                <form
+                  onSubmit={(e) => {
+                    handleAddQuote(e);
+                    setShowBoardForm(false);
+                  }}
+                  className="flex gap-1.5 text-[13px]"
+                >
+                  <input
+                    value={boardQuote}
+                    onChange={(e) => setBoardQuote(e.target.value)}
+                    placeholder="Add quote..."
+                    className="flex-1 rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
+                  />
+                  <button type="submit" className="im-book-btn inline-flex items-center gap-1 !px-2.5 !py-1 !text-[12px]">
+                    <Plus className="h-3 w-3" /> Add
+                  </button>
+                </form>
+                <div className="flex items-center justify-between text-[12px]">
+                  <label className="flex items-center gap-1">
+                    <input
+                      type="checkbox"
+                      checked={rightsChecked}
+                      onChange={(e) => setRightsChecked(e.target.checked)}
+                    />
+                    <ShieldCheck className="h-3 w-3" /> Rights confirmed
+                  </label>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleUploadImage}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    className="im-book-btn inline-flex items-center gap-1 !px-2.5 !py-1 !text-[11px]"
+                  >
+                    <ImagePlus className="h-3 w-3" /> Upload
+                  </button>
+                </div>
+              </div>
+            )}
+            {record.boardItems.length === 0 && (
+              <p className="py-4 text-center text-[13px] italic opacity-75">
+                Be the first to share a thought.
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-2.5 text-[13px]">
+              {record.boardItems.map((it) => (
+                <div
+                  key={it.id}
+                  className="overflow-hidden rounded-md border border-[#8b5a2b]/35 bg-[#f6ebd0]/70 shadow-xs"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenBoardItem(it)}
+                    className="block w-full p-2 text-left transition hover:bg-[#f6ebd0]"
+                    aria-label={`Open mood board: ${it.label || "Quote"}`}
+                  >
+                    {it.type === "image" ? (
+                      <img
+                        src={it.content}
+                        alt={it.label || "Board"}
+                        className="h-24 w-full rounded object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-24 items-center justify-center rounded border border-[#8b5a2b]/20 bg-[#efe0b9]/65 p-2 text-center">
+                        <p className="line-clamp-3 italic">“{it.content}”</p>
                       </div>
-                      {embed ? (
-                        <iframe
-                          src={embed}
-                          width="100%"
-                          height="80"
-                          loading="lazy"
-                          allow="encrypted-media"
-                          className="mt-2 rounded border-0"
-                          title={s.title}
-                        />
-                      ) : (
-                        <a
-                          href={s.spotifyUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-1 inline-flex items-center gap-1 text-[11px] underline"
-                        >
-                          Open link <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
-                    </div>
-                  );
-                })
-              )}
+                    )}
+                    <p className="mt-1 truncate text-[10px] uppercase tracking-wider text-[#6e5232]">
+                      {it.label || "Tap to open"}
+                    </p>
+                  </button>
+                  <div className="border-t border-[#8b5a2b]/20 px-2 py-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        patch({
+                          boardItems: record.boardItems.filter(
+                            (x) => x.id !== it.id
+                          ),
+                        })
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] opacity-70 hover:opacity-100"
+                    >
+                      <Trash2 className="h-3 w-3" /> Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
+            {openBoardItem && (
+              <div className="rounded-md border border-[#6b2d38]/45 bg-[#f8edd1] p-3 shadow-md">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6b2d38]">
+                    {openBoardItem.label || "Mood Board"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setOpenBoardItem(null)}
+                    aria-label="Close mood board view"
+                    className="rounded p-0.5 text-[#4a2c18] hover:bg-[#8b5a2b]/15"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                {openBoardItem.type === "image" ? (
+                  <img
+                    src={openBoardItem.content}
+                    alt={openBoardItem.label || "Expanded mood board"}
+                    className="max-h-56 w-full rounded object-contain"
+                  />
+                ) : (
+                  <p className="py-2 text-center text-[15px] italic leading-relaxed text-[#2b1d10]">
+                    “{openBoardItem.content}”
+                  </p>
+                )}
+              </div>
+            )}
             <div className="mt-auto text-center text-[0.8em]">13</div>
           </div>
         </div>
 
-        {/* PAGE 14 (RIGHT): BLOGS (ONE-COLUMN FEED, COLLAPSIBLE FORM) */}
+        {/* PAGE 14 (RIGHT): TIME CAPSULE */}
         <div className="im-page right" data-density="soft">
           <div
             onPointerDown={stopFlip}
@@ -1538,107 +1626,7 @@ export function RealOpenBook({
             onWheel={stopFlip}
             className="im-page-inner gap-3"
           >
-            <CommunitySubNav activePage={13} tabs={TALK_TABS} onJump={flipTo} />
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[1.45em] font-semibold">Blogs</h2>
-              <button
-                type="button"
-                onClick={() => setShowBlogForm((v) => !v)}
-                className="im-book-btn !px-3 !py-1 !text-[12px]"
-              >
-                {showBlogForm ? "Cancel" : "Write a blog post"}
-              </button>
-            </div>
-            {showBlogForm && (
-              <form
-                onSubmit={(e) => {
-                  handleAddBlog(e);
-                  setShowBlogForm(false);
-                }}
-                className="space-y-1.5 rounded border border-[#8b5a2b]/35 bg-[#f6ebd0]/65 p-2.5 text-[13px]"
-              >
-                <input
-                  value={blogTitle}
-                  onChange={(e) => setBlogTitle(e.target.value)}
-                  placeholder="Post title..."
-                  className="w-full rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
-                />
-                <textarea
-                  value={blogBody}
-                  onChange={(e) => setBlogBody(e.target.value)}
-                  rows={3}
-                  placeholder="Write a reflection or essay about this book..."
-                  className="w-full rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
-                />
-                <button type="submit" className="im-book-btn !px-3 !py-1 !text-[12px]">
-                  Publish post
-                </button>
-              </form>
-            )}
-            <div className="space-y-2.5 text-[13px]">
-              {(record.blogs || []).length === 0 ? (
-                <p className="py-4 text-center italic opacity-75">
-                  Be the first to share a thought.
-                </p>
-              ) : (
-                (record.blogs || []).slice(0, blogLimit).map((b) => (
-                  <article
-                    key={b.id}
-                    className="rounded-md border border-[#8b5a2b]/35 bg-[#f6ebd0]/65 p-3 shadow-xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-semibold">{b.title}</p>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          patch({
-                            blogs: (record.blogs || []).map((x) =>
-                              x.id === b.id ? { ...x, likes: x.likes + 1 } : x
-                            ),
-                          })
-                        }
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6b2d38]"
-                        aria-label={`Upvote ${b.title}`}
-                      >
-                        <ArrowBigUp className="h-3.5 w-3.5" aria-hidden="true" />
-                        {b.likes}
-                      </button>
-                    </div>
-                    <p className="mt-1 whitespace-pre-wrap">{b.body}</p>
-                    <p className="mt-1.5 text-[11px] italic opacity-70">
-                      — {b.author}
-                    </p>
-                  </article>
-                ))
-              )}
-            </div>
-            {(record.blogs || []).length > blogLimit && (
-              <div className="flex justify-center pt-1">
-                <button
-                  type="button"
-                  onClick={() => setBlogLimit((n) => n + 6)}
-                  className="im-book-btn !px-4 !py-1 !text-[12px]"
-                >
-                  Show more ({(record.blogs || []).length - blogLimit} left)
-                </button>
-              </div>
-            )}
-            <div className="mt-auto text-center text-[0.8em]">14</div>
-          </div>
-        </div>
-
-        {/* PAGE 15 (LEFT): TIME CAPSULE */}
-        <div
-          className={`im-page ${spreadMode ? "left" : "right"}`}
-          data-density="soft"
-        >
-          <div
-            onPointerDown={stopFlip}
-            onMouseDown={stopFlip}
-            onTouchStart={stopFlip}
-            className="im-page-inner gap-3"
-          >
-            <CommunitySubNav activePage={14} onJump={flipTo} />
+            <CommunitySubNav activePage={13} onJump={flipTo} />
             <h2 className="text-[1.45em] font-semibold">Time Capsule</h2>
             <TimeCapsulePage
               capsules={record.timeCapsules || []}
@@ -1646,16 +1634,7 @@ export function RealOpenBook({
               totalPages={record.progress.totalPages}
               onUpdateCapsules={(next) => patch({ timeCapsules: next })}
             />
-            <div className="mt-auto text-center text-[0.8em]">15</div>
-          </div>
-        </div>
-
-        {/* PAGE 16 (RIGHT): BALANCED CLOSING LEAF */}
-        <div className="im-page right" data-density="soft">
-          <div className="im-page-inner items-center justify-center text-center">
-            <h2 className="text-[1.7em] font-semibold">Ex Libris</h2>
-            <p className="mt-2 italic">{book.title}</p>
-            <div className="mt-auto text-center text-[0.8em]">16</div>
+            <div className="mt-auto text-center text-[0.8em]">14</div>
           </div>
         </div>
       </div>
