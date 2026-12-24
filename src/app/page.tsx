@@ -50,28 +50,59 @@ interface GenreSpine {
   height: number; // px on desktop
 }
 
-// Exactly 8 books on the TOP shelf
-const TOP_SHELF_GENRES: GenreSpine[] = [
-  { id: "romance", label: "Romance", subject: "romance", color: "#6d202d", width: 54, height: 224 },
-  { id: "fantasy", label: "Fantasy", subject: "fantasy", color: "#1d4233", width: 62, height: 246 },
-  { id: "mystery", label: "Mystery & Thriller", subject: "mystery", color: "#1b2b44", width: 58, height: 236 },
-  { id: "classics", label: "Classics", subject: "classic_literature", color: "#78571e", width: 52, height: 228 },
-  { id: "scifi", label: "Science Fiction", subject: "science_fiction", color: "#1f404a", width: 60, height: 242 },
-  { id: "historical", label: "Historical Fiction", subject: "historical_fiction", color: "#5e331c", width: 64, height: 250 },
-  { id: "horror", label: "Horror", subject: "horror", color: "#341925", width: 50, height: 220 },
-  { id: "nonfiction", label: "Non-fiction", subject: "nonfiction", color: "#4e3c22", width: 58, height: 234 },
+// Exact A-Z order left to right across the single top shelf
+const ORDERED_GENRES: GenreSpine[] = [
+  { id: "adventure", label: "Adventure", subject: "adventure", color: "#66281c", width: 52, height: 236 },
+  { id: "biography", label: "Biography", subject: "biography", color: "#5b321d", width: 56, height: 248 },
+  { id: "classics", label: "Classics", subject: "classic_literature", color: "#78571e", width: 50, height: 228 },
+  { id: "fantasy", label: "Fantasy", subject: "fantasy", color: "#1d4233", width: 54, height: 246 },
+  { id: "graphic", label: "Graphic Novels", subject: "graphic_novels", color: "#373a24", width: 54, height: 242 },
+  { id: "historical", label: "Historical Fiction", subject: "historical_fiction", color: "#5e331c", width: 56, height: 250 },
+  { id: "horror", label: "Horror", subject: "horror", color: "#341925", width: 48, height: 220 },
+  { id: "mystery", label: "Mystery & Thriller", subject: "mystery", color: "#1b2b44", width: 52, height: 236 },
+  { id: "nonfiction", label: "Non-fiction", subject: "nonfiction", color: "#4e3c22", width: 52, height: 234 },
+  { id: "philosophy", label: "Philosophy", subject: "philosophy", color: "#263147", width: 56, height: 244 },
+  { id: "poetry", label: "Poetry", subject: "poetry", color: "#4f253c", width: 48, height: 226 },
+  { id: "romance", label: "Romance", subject: "romance", color: "#6d202d", width: 50, height: 224 },
+  { id: "scifi", label: "Science Fiction", subject: "science_fiction", color: "#1f404a", width: 54, height: 242 },
+  { id: "selfhelp", label: "Self-help", subject: "self_help", color: "#6e5624", width: 50, height: 230 },
+  { id: "ya", label: "Young Adult", subject: "young_adult", color: "#284c45", width: 52, height: 240 },
 ];
 
-// Exactly 7 books on the BOTTOM shelf
-const BOTTOM_SHELF_GENRES: GenreSpine[] = [
-  { id: "poetry", label: "Poetry", subject: "poetry", color: "#4f253c", width: 54, height: 226 },
-  { id: "ya", label: "Young Adult", subject: "young_adult", color: "#284c45", width: 60, height: 240 },
-  { id: "biography", label: "Biography", subject: "biography", color: "#5b321d", width: 66, height: 248 },
-  { id: "selfhelp", label: "Self-help", subject: "self_help", color: "#6e5624", width: 56, height: 230 },
-  { id: "philosophy", label: "Philosophy", subject: "philosophy", color: "#263147", width: 64, height: 244 },
-  { id: "adventure", label: "Adventure", subject: "adventure", color: "#66281c", width: 58, height: 236 },
-  { id: "graphic", label: "Graphic Novels", subject: "graphic_novels", color: "#373a24", width: 62, height: 242 },
-];
+// One tiny stitched muted-gold motif per genre (no boxes, no stickers)
+function GenreStitchedMotif({ id }: { id: string }) {
+  const paths: Record<string, React.ReactNode> = {
+    adventure: <path d="M12 4l4 8-4 8-4-8 4-8z" />,
+    biography: <path d="M7 18c2-6 6-11 11-13-1 5-4 9-11 13z" />,
+    classics: <path d="M6 19h12M8 19V9m4 10V9m4 10V9M5 9h14l-7-4-7 4z" />,
+    fantasy: <path d="M12 4l2.1 5.3L20 10l-4.5 3.6L17 19l-5-3-5 3 1.5-5.4L4 10l5.9-.7L12 4z" />,
+    graphic: <path d="M5 5h14v14H5zM12 5v14M5 12h7" />,
+    historical: <path d="M7 5h10M7 19h10M8 5c0 4 8 4 8 7s-8 3-8 7" />,
+    horror: <path d="M15.5 5.5A7 7 0 1 0 18.5 16a5.5 5.5 0 0 1-3-10.5z" />,
+    mystery: <><circle cx="10.5" cy="10.5" r="4.5" /><path d="M14 14l4.5 4.5" /></>,
+    nonfiction: <path d="M5 7c3-1 5-1 7 1 2-2 4-2 7-1v11c-3-1-5-1-7 1-2-2-4-2-7-1V7z" />,
+    philosophy: <><circle cx="12" cy="12" r="5" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3" /></>,
+    poetry: <path d="M18 4c-5 1-9 5-11 13l-2 3m4-6c3 0 5-2 6-4" />,
+    romance: <><circle cx="12" cy="10" r="3" /><path d="M12 13v7M12 16c-2 0-3-1-3-2M12 16c2 0 3-1 3-2M9 10c0-2 2-3 3-3s3 1 3 3" /></>,
+    scifi: <><circle cx="12" cy="12" r="3.5" /><ellipse cx="12" cy="12" rx="8" ry="3" transform="rotate(-22 12 12)" /></>,
+    selfhelp: <><circle cx="12" cy="12" r="3.5" /><path d="M12 4v2M12 18v2M4 12h2M18 12h2M6.5 6.5l1.5 1.5M16 16l1.5 1.5" /></>,
+    ya: <path d="M12 19V9m0 4c-3 0-4-2-4-4 2 0 4 1 4 4zm0-2c3 0 4-2 4-4-2 0-4 1-4 4z" />,
+  };
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="relative z-10 mt-1 h-4 w-4 shrink-0 text-[#e4c580]/80"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {paths[id] || <circle cx="12" cy="12" r="3" />}
+    </svg>
+  );
+}
 
 type Mode = "home" | "genre" | "my_books" | "available" | "search";
 
@@ -349,14 +380,17 @@ export default function InkmoodLandingPage() {
             role="navigation"
             aria-label="Inkmood genre bookcase"
           >
-            <div className="im-wood-crown" aria-hidden="true" />
+            <div className="carved-vine-crown" aria-hidden="true">
+              <span className="carved-rosette left-2" />
+              <span className="carved-rosette right-2" />
+            </div>
 
-            {/* Top Shelf: ALL 15 genre books in one single row (swipe sideways on phones, >=44px wide) */}
+            {/* Top Shelf: ALL 15 genre books in A-Z order in one single row */}
             <div
               className="im-shelf-bay !justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:!justify-center"
               aria-label="All 15 genres shelf"
             >
-              {[...TOP_SHELF_GENRES, ...BOTTOM_SHELF_GENRES].map((genre) => (
+              {ORDERED_GENRES.map((genre) => (
                 <button
                   key={genre.id}
                   type="button"
@@ -364,17 +398,19 @@ export default function InkmoodLandingPage() {
                   aria-label={`Open ${genre.label} library`}
                   style={{
                     backgroundColor: genre.color,
-                    width: `${Math.max(48, Math.round(genre.width * 0.88))}px`,
+                    width: `${genre.width}px`,
                     height: `${genre.height}px`,
                   }}
                   className="im-leather-spine"
                 >
+                  <span className="im-spine-embroidery" aria-hidden="true" />
                   <span className="im-gold-band top-[14px]" aria-hidden="true" />
-                  <span className="im-gold-band top-[21px]" aria-hidden="true" />
-                  <span className="im-spine-gold-text text-[13px]">
+                  <span className="im-gold-band top-[23px]" aria-hidden="true" />
+                  <span className="im-spine-gold-text my-auto text-[12.5px]">
                     {genre.label}
                   </span>
-                  <span className="im-gold-band bottom-[21px]" aria-hidden="true" />
+                  <GenreStitchedMotif id={genre.id} />
+                  <span className="im-gold-band bottom-[23px]" aria-hidden="true" />
                   <span className="im-gold-band bottom-[14px]" aria-hidden="true" />
                 </button>
               ))}

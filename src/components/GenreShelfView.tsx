@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { AlertCircle, ArrowLeft, BookOpen, List, Loader2, RotateCcw } from "lucide-react";
 import type { Book } from "@/lib/types";
 
@@ -22,6 +22,13 @@ function deterministicHash(str: string) {
     h = (h * 31 + str.charCodeAt(i)) >>> 0;
   }
   return h;
+}
+
+function sortKeyTitle(title: string): string {
+  return title
+    .trim()
+    .replace(/^(a|an|the)\s+/i, "")
+    .toLowerCase();
 }
 
 function shortenTitle(title: string, max = 22) {
@@ -152,10 +159,17 @@ export function GenreShelfView({
     }, 260);
   };
 
-  // Arrange books across multiple rows, each row split into 2 recessed wooden bays by a vertical divider
+  // Sort A-Z by title ignoring leading A, An, The (stays sorted as more books load)
+  const sortedBooks = useMemo(() => {
+    return [...books].sort((a, b) =>
+      sortKeyTitle(a.title).localeCompare(sortKeyTitle(b.title))
+    );
+  }, [books]);
+
+  // Arrange sorted books left-to-right across each row, then down to the next shelf
   const rows: Array<[Book[], Book[]]> = [];
-  for (let i = 0; i < books.length; i += 8) {
-    const slice = books.slice(i, i + 8);
+  for (let i = 0; i < sortedBooks.length; i += 8) {
+    const slice = sortedBooks.slice(i, i + 8);
     const mid = Math.ceil(slice.length / 2);
     rows.push([slice.slice(0, mid), slice.slice(mid)]);
   }
@@ -270,7 +284,15 @@ export function GenreShelfView({
       {!loading && !error && books.length > 0 && !showListView && (
         <>
           <div className="gl-case">
-            <div className="gl-crown" aria-hidden="true" />
+            <div className="carved-vine-crown">
+              <span className="carved-rosette left-2.5" aria-hidden="true" />
+              <span className="brass-genre-plate">
+                <span className="brass-rivet" aria-hidden="true" />
+                {genreLabel}
+                <span className="brass-rivet" aria-hidden="true" />
+              </span>
+              <span className="carved-rosette right-2.5" aria-hidden="true" />
+            </div>
             {rows.map(([leftBay, rightBay], rowIdx) => (
               <div key={`gl-row-${rowIdx}`}>
                 <div className="gl-row-wrap">
@@ -320,6 +342,7 @@ export function GenreShelfView({
                             isOpening ? "is-opening" : ""
                           }`}
                         >
+                          <span className="im-spine-embroidery" aria-hidden="true" />
                           <span className="im-gold-band top-[10px]" aria-hidden="true" />
                           <div className="relative z-10 flex min-h-0 flex-1 flex-row-reverse items-center justify-center gap-0.5 py-1.5">
                             <span className="gl-title">
@@ -386,6 +409,7 @@ export function GenreShelfView({
                             isOpening ? "is-opening" : ""
                           }`}
                         >
+                          <span className="im-spine-embroidery" aria-hidden="true" />
                           <span className="im-gold-band top-[10px]" aria-hidden="true" />
                           <div className="relative z-10 flex min-h-0 flex-1 flex-row-reverse items-center justify-center gap-0.5 py-1.5">
                             <span className="gl-title">
