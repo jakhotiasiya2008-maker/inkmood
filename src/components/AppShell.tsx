@@ -1,0 +1,76 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { BookOpen, Lamp, Library, Sun } from "lucide-react";
+import { useInkmood } from "./InkmoodProvider";
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const { globalMode, toggleGlobalMode } = useInkmood();
+
+  return (
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)]">
+      {/* Clean Minimal Top Bar (No login, opens straight into the library) */}
+      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/92 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-8">
+          <Link href="/" className="group flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--plum)] text-[#FAF7F1] transition group-hover:scale-105">
+              <Library className="h-4.5 w-4.5" />
+            </span>
+            <div>
+              <span className="font-serif-display block text-2xl font-semibold leading-none tracking-tight">
+                Inkmood
+              </span>
+              <span className="text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+                Private Library
+              </span>
+            </div>
+          </Link>
+
+          <nav className="flex items-center gap-2 sm:gap-3" aria-label="Primary">
+            <Link
+              href="/"
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                pathname === "/"
+                  ? "bg-[var(--surface)] text-[var(--ink)]"
+                  : "text-[var(--ink-muted)] hover:bg-[var(--surface)]/70 hover:text-[var(--ink)]"
+              }`}
+            >
+              Library
+            </Link>
+            <Link
+              href="/books"
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                pathname === "/books"
+                  ? "bg-[var(--surface)] text-[var(--ink)]"
+                  : "text-[var(--ink-muted)] hover:bg-[var(--surface)]/70 hover:text-[var(--ink)]"
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Search</span>
+            </Link>
+            <button
+              type="button"
+              onClick={toggleGlobalMode}
+              className="rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] p-2 text-[var(--ink-muted)] transition hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
+              aria-label={`Switch to ${globalMode === "cream" ? "lamp-lit dark" : "ivory"} mode`}
+              title={globalMode === "cream" ? "Lamp-lit dark mode" : "Ivory mode"}
+            >
+              {globalMode === "cream" ? (
+                <Lamp className="h-4 w-4" />
+              ) : (
+                <Sun className="h-4 w-4" />
+              )}
+            </button>
+          </nav>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-8 sm:pt-10">
+        {children}
+      </main>
+    </div>
+  );
+}

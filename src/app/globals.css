@@ -1,0 +1,594 @@
+@import "tailwindcss";
+
+:root,
+[data-mode="cream"] {
+  --bg: #f7f1e6;
+  --bg-elevated: #fffbf4;
+  --surface: #ece3d4;
+  --surface-hover: #e2d6c3;
+  --border: rgba(36, 30, 26, 0.13);
+  --border-strong: rgba(36, 30, 26, 0.24);
+  --ink: #241e1a;
+  --ink-muted: #64584e;
+  --ink-faint: #8a7d71;
+  --accent: #a85844; /* soft terracotta */
+  --accent-hover: #8f4836;
+  --accent-soft: rgba(168, 88, 68, 0.13);
+  --accent-ink: #f7f1e6;
+  --sage: #687a60;
+  --plum: #4a3347;
+  --burgundy: #6b2d38;
+  --brass: #b5874f;
+  --success: #56734e;
+  --warning: #a66c28;
+  --danger: #9f2d34;
+  --shelf-top: #7a5438;
+  --shelf-front: #5b3c26;
+  --shelf-shadow: rgba(36, 22, 12, 0.32);
+  --shadow-card: 0 12px 32px -18px rgba(36, 26, 18, 0.28);
+  --shadow-float: 0 16px 40px -16px rgba(36, 26, 18, 0.22);
+}
+
+[data-mode="ink"] {
+  --bg: #171311;
+  --bg-elevated: #221c19;
+  --surface: #2b2420;
+  --surface-hover: #352c27;
+  --border: rgba(241, 232, 220, 0.12);
+  --border-strong: rgba(241, 232, 220, 0.24);
+  --ink: #f1e8dc;
+  --ink-muted: #b6a899;
+  --ink-faint: #827568;
+  --accent: #c87963; /* lamp-lit terracotta */
+  --accent-hover: #d88d77;
+  --accent-soft: rgba(200, 121, 99, 0.17);
+  --accent-ink: #171311;
+  --sage: #8ea184;
+  --plum: #8e6989;
+  --burgundy: #a85763;
+  --brass: #d4a96e;
+  --success: #8ea184;
+  --warning: #d4a96e;
+  --danger: #d96b70;
+  --shelf-top: #5c3f2a;
+  --shelf-front: #3e291a;
+  --shelf-shadow: rgba(0, 0, 0, 0.65);
+  --shadow-card: 0 14px 36px -18px rgba(0, 0, 0, 0.72);
+  --shadow-float: 0 18px 44px -16px rgba(0, 0, 0, 0.82);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  background-image: radial-gradient(rgba(120, 95, 70, 0.08) 1px, transparent 0);
+  background-size: 18px 18px;
+  font-family: var(--font-sans-body), "Plus Jakarta Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  transition: background-color 0.28s ease, color 0.28s ease;
+}
+
+.font-serif-display {
+  font-family: var(--font-fraunces), "Fraunces", Georgia, serif;
+}
+
+.font-mono-note {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Realistic wooden shelf ledge */
+.wood-shelf {
+  height: 15px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, var(--shelf-top) 0%, var(--shelf-front) 100%);
+  box-shadow: 0 9px 18px -6px var(--shelf-shadow);
+}
+
+/* Gentle book slide-out motion (respects reduced motion) */
+.book-spine {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s ease;
+  cursor: pointer;
+}
+
+.book-spine:hover {
+  transform: translateY(-6px);
+}
+
+.book-spine.slid-out {
+  transform: translateY(-16px) translateX(3px) scale(1.04);
+  box-shadow: 0 18px 26px -10px var(--shelf-shadow);
+  z-index: 10;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body,
+  .book-spine {
+    transition: none !important;
+  }
+  .book-spine:hover,
+  .book-spine.slid-out {
+    transform: none !important;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Translucent washi tape for Memory Page notes */
+.washi-tape {
+  background: rgba(168, 88, 68, 0.22);
+  border-left: 1px dashed rgba(255, 255, 255, 0.45);
+  border-right: 1px dashed rgba(255, 255, 255, 0.45);
+}
+
+/* Editorial subtle paper patterns for mood board canvases */
+.canvas-pattern-paper {
+  background-image: radial-gradient(rgba(128, 110, 90, 0.08) 1px, transparent 0);
+  background-size: 18px 18px;
+}
+
+.canvas-pattern-dots {
+  background-image: radial-gradient(rgba(90, 100, 80, 0.16) 1.25px, transparent 0);
+  background-size: 20px 20px;
+}
+
+.canvas-pattern-grid {
+  background-image: linear-gradient(to right, rgba(200, 190, 175, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(200, 190, 175, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+/* ============================================================
+   REALISTIC WOODEN SHELVES & FULL-SCREEN AGED-PAPER OPEN BOOK
+   ============================================================ */
+
+.wood-shelf-real {
+  position: relative;
+  height: 22px;
+  border-radius: 3px 3px 6px 6px;
+  background: linear-gradient(
+    180deg,
+    #8c6242 0%,
+    #6e4a30 34%,
+    #523521 78%,
+    #3d2616 100%
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 228, 196, 0.22),
+    0 12px 22px -8px rgba(24, 14, 7, 0.48);
+}
+
+.wood-shelf-real::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -6px;
+  height: 6px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(180deg, rgba(32, 18, 9, 0.35), transparent);
+}
+
+[data-mode="ink"] .wood-shelf-real {
+  background: linear-gradient(
+    180deg,
+    #5b3e29 0%,
+    #462e1e 40%,
+    #322014 82%,
+    #22150d 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(212, 169, 110, 0.16),
+    0 14px 26px -8px rgba(0, 0, 0, 0.78);
+}
+
+/* Mobile sideways shelf scroll */
+.shelf-scroll {
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.shelf-book-card {
+  scroll-snap-align: start;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s ease;
+  box-shadow:
+    0 12px 18px -10px rgba(28, 16, 8, 0.52),
+    inset 3px 0 6px rgba(255, 255, 255, 0.16),
+    inset -2px 0 4px rgba(0, 0, 0, 0.22);
+}
+
+.shelf-book-card:hover {
+  transform: translateY(-10px) scale(1.03);
+  box-shadow:
+    0 22px 28px -12px rgba(28, 16, 8, 0.58),
+    inset 3px 0 6px rgba(255, 255, 255, 0.2);
+}
+
+/* Warm yellowish aged-paper texture */
+.aged-paper {
+  background-color: #f4ead2;
+  background-image:
+    radial-gradient(rgba(138, 108, 66, 0.1) 1px, transparent 0),
+    radial-gradient(rgba(166, 134, 84, 0.08) 1px, transparent 0),
+    linear-gradient(180deg, #f7eed9 0%, #f1e4c6 55%, #ebdbb7 100%);
+  background-size: 22px 22px, 37px 37px, 100% 100%;
+  background-position: 0 0, 11px 14px, 0 0;
+  color: #2b2118;
+}
+
+.aged-paper-dark-edge {
+  box-shadow: inset 0 0 42px rgba(130, 96, 52, 0.18);
+}
+
+/* Realistic center fold / gutter shadow on two-page spread */
+.book-gutter-left {
+  background: linear-gradient(
+    90deg,
+    rgba(116, 84, 44, 0) 80%,
+    rgba(82, 56, 26, 0.14) 94%,
+    rgba(52, 34, 14, 0.26) 100%
+  );
+}
+
+.book-gutter-right {
+  background: linear-gradient(
+    270deg,
+    rgba(116, 84, 44, 0) 80%,
+    rgba(82, 56, 26, 0.14) 94%,
+    rgba(52, 34, 14, 0.26) 100%
+  );
+}
+
+/* Stacked page edges */
+.book-edges-left {
+  box-shadow:
+    -3px 0 0 #e6d7b7,
+    -6px 0 0 #d9c6a0,
+    -9px 0 0 #cdb78e,
+    -14px 10px 26px rgba(12, 8, 4, 0.35);
+}
+
+.book-edges-right {
+  box-shadow:
+    3px 0 0 #e6d7b7,
+    6px 0 0 #d9c6a0,
+    9px 0 0 #cdb78e,
+    14px 10px 26px rgba(12, 8, 4, 0.35);
+}
+
+/* Full-screen book opening & page turn animations */
+@keyframes bookLiftOpen {
+  0% {
+    opacity: 0;
+    transform: scale(0.42) translateY(60px);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(0.86) translateY(-10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes pageTurnIn {
+  0% {
+    opacity: 0;
+    transform: perspective(1400px) rotateY(-10deg) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes bookCloseReturn {
+  0% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.45) translateY(60px);
+  }
+}
+
+.animate-book-open {
+  animation: bookLiftOpen 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-book-close {
+  animation: bookCloseReturn 0.34s ease-in forwards;
+}
+
+.animate-page-turn {
+  animation: pageTurnIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf-book-card,
+  .shelf-book-card:hover {
+    transition: none !important;
+    transform: none !important;
+  }
+  .animate-book-open,
+  .animate-book-close,
+  .animate-page-turn {
+    animation: none !important;
+  }
+}
+
+/* ============================================================
+   OLD FOXED PAPER & FULL-SCREEN STPAGEFLIP BOOK
+   ============================================================ */
+
+.old-paper-page {
+  background-color: #efe2c0;
+  background-image:
+    /* Subtle brown foxing spots */
+    radial-gradient(circle at 12% 18%, rgba(122, 78, 34, 0.14) 0px, rgba(122, 78, 34, 0.05) 3px, transparent 10px),
+    radial-gradient(circle at 86% 24%, rgba(132, 84, 36, 0.12) 0px, rgba(132, 84, 36, 0.04) 4px, transparent 12px),
+    radial-gradient(circle at 22% 79%, rgba(114, 72, 30, 0.13) 0px, transparent 9px),
+    radial-gradient(circle at 77% 72%, rgba(138, 92, 42, 0.12) 0px, transparent 14px),
+    radial-gradient(circle at 64% 12%, rgba(110, 68, 26, 0.09) 0px, transparent 8px),
+    /* Fine paper grain */
+    radial-gradient(rgba(116, 86, 44, 0.11) 0.9px, transparent 0),
+    radial-gradient(rgba(150, 118, 68, 0.08) 0.9px, transparent 0),
+    /* Warm yellowed gradient */
+    linear-gradient(180deg, #f3e8cb 0%, #edddba 48%, #e4d0a6 100%);
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    18px 18px,
+    29px 29px,
+    100% 100%;
+  background-position:
+    0 0, 0 0, 0 0, 0 0, 0 0,
+    0 0, 9px 13px,
+    0 0;
+  color: #271c12;
+  /* Slightly darker worn edges */
+  box-shadow:
+    inset 0 0 58px rgba(108, 72, 32, 0.24),
+    inset 0 0 12px rgba(74, 46, 18, 0.18);
+}
+
+.old-paper-left {
+  background-image:
+    /* Deep center gutter shadow on right edge of left page */
+    linear-gradient(90deg, rgba(60, 38, 16, 0.16) 0%, transparent 4%, transparent 82%, rgba(56, 34, 14, 0.22) 95%, rgba(34, 18, 6, 0.42) 100%),
+    radial-gradient(circle at 12% 18%, rgba(122, 78, 34, 0.14) 0px, rgba(122, 78, 34, 0.05) 3px, transparent 10px),
+    radial-gradient(circle at 22% 79%, rgba(114, 72, 30, 0.13) 0px, transparent 9px),
+    radial-gradient(rgba(116, 86, 44, 0.11) 0.9px, transparent 0),
+    linear-gradient(180deg, #f3e8cb 0%, #edddba 48%, #e4d0a6 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 18px 18px, 100% 100%;
+  box-shadow:
+    inset 5px 0 0 #d8c39b,
+    inset 9px 0 0 #cbb285,
+    inset 0 0 58px rgba(108, 72, 32, 0.24);
+}
+
+.old-paper-right {
+  background-image:
+    /* Deep center gutter shadow on left edge of right page */
+    linear-gradient(270deg, rgba(60, 38, 16, 0.16) 0%, transparent 4%, transparent 82%, rgba(56, 34, 14, 0.22) 95%, rgba(34, 18, 6, 0.42) 100%),
+    radial-gradient(circle at 86% 24%, rgba(132, 84, 36, 0.12) 0px, rgba(132, 84, 36, 0.04) 4px, transparent 12px),
+    radial-gradient(circle at 77% 72%, rgba(138, 92, 42, 0.12) 0px, transparent 14px),
+    radial-gradient(rgba(116, 86, 44, 0.11) 0.9px, transparent 0),
+    linear-gradient(180deg, #f3e8cb 0%, #edddba 48%, #e4d0a6 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 18px 18px, 100% 100%;
+  box-shadow:
+    inset -5px 0 0 #d8c39b,
+    inset -9px 0 0 #cbb285,
+    inset 0 0 58px rgba(108, 72, 32, 0.24);
+}
+
+/* Keep StPageFlip canvas sharp with no gaps or flicker */
+.stf__parent {
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.stf__block {
+  will-change: transform;
+}
+
+.flip-page-content {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Safe vintage serif ink readability */
+.vintage-heading {
+  font-family: var(--font-cormorant), var(--font-fraunces), Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
+/* ============================================================
+   EXACT REFERENCE: inkmood-page-flip.html PAPER & GUTTER STYLES
+   ============================================================ */
+
+.im-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: #3a2415;
+  touch-action: none;
+}
+
+.im-page {
+  box-sizing: border-box;
+  overflow: hidden;
+  color: #3b2a18;
+  font-family: var(--font-eb-garamond), "EB Garamond", Georgia, serif;
+  background-color: #e6d2a3;
+  background-image: radial-gradient(ellipse at center, #f0e0b6 35%, #dcc28a 82%, #b48d55 100%);
+}
+
+.im-page-inner {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 64px 10% 76px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  font-size: clamp(16px, 2.2vh, 21px);
+  line-height: 1.5;
+}
+
+.im-page.left .im-page-inner {
+  box-shadow: inset -38px 0 45px -30px rgba(70, 40, 10, 0.6);
+}
+
+.im-page.right .im-page-inner {
+  box-shadow: inset 38px 0 45px -30px rgba(70, 40, 10, 0.6);
+}
+
+.im-book-btn {
+  font: 600 15px var(--font-eb-garamond), "EB Garamond", Georgia, serif;
+  color: #f3e4bd;
+  background: #4a2c18;
+  border: 1px solid #a57c46;
+  border-radius: 4px;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+
+.im-book-btn:hover {
+  background: #5b3820;
+}
+
+.im-book-btn:focus-visible {
+  outline: 3px solid #f3e4bd;
+}
+
+/* Character verdict stamp animation (respects reduced motion) */
+@keyframes verdictStamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.1) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-6deg);
+  }
+}
+
+.verdict-stamp {
+  display: inline-block;
+  border: 2.5px solid #6b2d38;
+  color: #6b2d38;
+  padding: 2px 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 11px;
+  transform: rotate(-6deg);
+  animation: verdictStamp 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verdict-stamp {
+    animation: none !important;
+  }
+}
+
+/* Handwritten accent font for Cast & Character notes */
+.font-handwritten {
+  font-family: var(--font-handwritten), "Caveat", cursive;
+}
+
+/* Vintage oval/arched portrait frame */
+.portrait-frame {
+  border: 2px solid #8b6a43;
+  box-shadow:
+    inset 0 0 0 3px #f0e0b6,
+    inset 0 0 0 4px rgba(91, 65, 37, 0.45),
+    0 6px 14px -8px rgba(48, 28, 12, 0.45);
+  background: linear-gradient(160deg, #e7d5af 0%, #cfb687 100%);
+}
+
+/* Wax-seal stamp verdict */
+@keyframes waxSealStamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.9) rotate(-18deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.92) rotate(-6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-6deg);
+  }
+}
+
+.wax-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 32% 30%, #9b3847 0%, #6b2330 62%, #47141d 100%);
+  color: #f6e7c4;
+  border: 2px solid rgba(246, 231, 196, 0.35);
+  box-shadow:
+    inset 0 0 0 3px rgba(56, 16, 24, 0.45),
+    0 8px 16px -6px rgba(42, 12, 18, 0.6);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-align: center;
+  line-height: 1.1;
+  transform: rotate(-6deg);
+  animation: waxSealStamp 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wax-seal {
+    animation: none !important;
+  }
+}
