@@ -6,6 +6,7 @@ import {
   Fraunces,
   Inter,
   Lora,
+  Oswald,
   Playfair_Display,
   Plus_Jakarta_Sans,
   Source_Sans_3,
@@ -58,6 +59,13 @@ const caveat = Caveat({
   display: "swap",
 });
 
+const oswald = Oswald({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-condensed",
+  display: "swap",
+});
+
 const ebGaramond = EB_Garamond({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
@@ -87,7 +95,7 @@ export default function RootLayout({
     <html
       lang="en"
       data-mode="cream"
-      className={`${fraunces.variable} ${cormorant.variable} ${ebGaramond.variable} ${caveat.variable} ${playfair.variable} ${lora.variable} ${plusJakarta.variable} ${inter.variable} ${sourceSans.variable}`}
+      className={`${fraunces.variable} ${cormorant.variable} ${ebGaramond.variable} ${oswald.variable} ${caveat.variable} ${playfair.variable} ${lora.variable} ${plusJakarta.variable} ${inter.variable} ${sourceSans.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-screen antialiased">

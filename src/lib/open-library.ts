@@ -44,6 +44,50 @@ export async function searchOpenLibraryBooks(query: string): Promise<Book[]> {
   });
 }
 
+interface OpenLibrarySubjectWork {
+  key: string;
+  title: string;
+  authors?: Array<{ name: string }>;
+  cover_id?: number;
+  first_publish_year?: number;
+  subject?: string[];
+}
+
+export async function fetchBooksBySubject(
+  subjectSlug: string,
+  genreLabel: string,
+  limit = 16
+): Promise<Book[]> {
+  const url = `https://openlibrary.org/subjects/${encodeURIComponent(
+    subjectSlug
+  )}.json?limit=${limit}`;
+
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`Could not load ${genreLabel} books from Open Library.`);
+  }
+
+  const data = (await res.json()) as { works?: OpenLibrarySubjectWork[] };
+  return (data.works || []).map((work) => {
+    const cleanKey = work.key.replace(/^\/works\//, "");
+    return {
+      id: `ol-${cleanKey}`,
+      open_library_key: cleanKey,
+      title: work.title,
+      author: work.authors?.[0]?.name || "Unknown Author",
+      cover_url: work.cover_id
+        ? `https://covers.openlibrary.org/b/id/${work.cover_id}-M.jpg`
+        : null,
+      total_pages: 320,
+      first_publish_year: work.first_publish_year || null,
+      metadata: {
+        genre: genreLabel,
+        tags: (work.subject || []).slice(0, 3),
+      },
+    };
+  });
+}
+
 export function formatProgress(
   pct: number,
   currentPage?: number | null,

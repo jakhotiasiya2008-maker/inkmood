@@ -139,6 +139,23 @@ export interface TimeCapsuleEntry {
   createdAt: string;
 }
 
+export interface BookSoundtrackItem {
+  id: string;
+  title: string;
+  spotifyUrl: string;
+  upvotes: number;
+  createdAt: string;
+}
+
+export interface BookBlogPost {
+  id: string;
+  title: string;
+  author: string;
+  body: string;
+  likes: number;
+  createdAt: string;
+}
+
 export interface BookRecord {
   status: ReadingShelfStatus;
   theme: BookColorTheme;
@@ -152,6 +169,8 @@ export interface BookRecord {
   chat: BookChatMessage[];
   characters?: CharacterRecord[];
   timeCapsules?: TimeCapsuleEntry[];
+  soundtrack?: BookSoundtrackItem[];
+  blogs?: BookBlogPost[];
   dateStarted?: string;
   dateFinished?: string;
   rating?: number | null;

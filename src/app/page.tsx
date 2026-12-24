@@ -1,8 +1,30 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { Loader2, Search, Sparkles } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Bookmark,
+  BookOpen,
+  Compass,
+  Feather,
+  Heart,
+  Hourglass,
+  Landmark,
+  List,
+  Loader2,
+  Map as MapIcon,
+  Moon,
+  Orbit,
+  PanelsTopLeft,
+  Scale,
+  Search,
+  Sparkles,
+  Sun,
+  Undo2,
+  UserRound,
+  X,
+} from "lucide-react";
 import { BookCover } from "@/components/BookCover";
+import { GenreShelfView } from "@/components/GenreShelfView";
 import { RealOpenBook } from "@/components/RealOpenBook";
 import {
   ensureBookRecord,
@@ -11,38 +33,139 @@ import {
   saveLibraryStore,
   type BookRecord,
   type LibraryStoreData,
+  type ReadingShelfStatus,
 } from "@/lib/library-store";
-import { searchOpenLibraryBooks } from "@/lib/open-library";
+import {
+  fetchBooksBySubject,
+  searchOpenLibraryBooks,
+} from "@/lib/open-library";
 import type { Book } from "@/lib/types";
 
-const SECTION_ORDER = [
-  { id: "Dark Academia", label: "Dark Academia" },
-  { id: "Fantasy", label: "Quiet Fantasy" },
-  { id: "Cozy Fantasy", label: "Cozy & Warm" },
-  { id: "Romance", label: "Classic Romance" },
-  { id: "Minimal", label: "Quiet Reflection" },
+interface GenreSpine {
+  id: string;
+  label: string;
+  subject: string;
+  color: string;
+  width: number; // px on desktop
+  height: number; // px on desktop
+}
+
+// Exactly 8 books on the TOP shelf
+const TOP_SHELF_GENRES: GenreSpine[] = [
+  { id: "romance", label: "Romance", subject: "romance", color: "#6d202d", width: 54, height: 224 },
+  { id: "fantasy", label: "Fantasy", subject: "fantasy", color: "#1d4233", width: 62, height: 246 },
+  { id: "mystery", label: "Mystery & Thriller", subject: "mystery", color: "#1b2b44", width: 58, height: 236 },
+  { id: "classics", label: "Classics", subject: "classic_literature", color: "#78571e", width: 52, height: 228 },
+  { id: "scifi", label: "Science Fiction", subject: "science_fiction", color: "#1f404a", width: 60, height: 242 },
+  { id: "historical", label: "Historical Fiction", subject: "historical_fiction", color: "#5e331c", width: 64, height: 250 },
+  { id: "horror", label: "Horror", subject: "horror", color: "#341925", width: 50, height: 220 },
+  { id: "nonfiction", label: "Non-fiction", subject: "nonfiction", color: "#4e3c22", width: 58, height: 234 },
 ];
 
-export default function LibraryHomePage() {
+// Exactly 7 books on the BOTTOM shelf
+const BOTTOM_SHELF_GENRES: GenreSpine[] = [
+  { id: "poetry", label: "Poetry", subject: "poetry", color: "#4f253c", width: 54, height: 226 },
+  { id: "ya", label: "Young Adult", subject: "young_adult", color: "#284c45", width: 60, height: 240 },
+  { id: "biography", label: "Biography", subject: "biography", color: "#5b321d", width: 66, height: 248 },
+  { id: "selfhelp", label: "Self-help", subject: "self_help", color: "#6e5624", width: 56, height: 230 },
+  { id: "philosophy", label: "Philosophy", subject: "philosophy", color: "#263147", width: 64, height: 244 },
+  { id: "adventure", label: "Adventure", subject: "adventure", color: "#66281c", width: 58, height: 236 },
+  { id: "graphic", label: "Graphic Novels", subject: "graphic_novels", color: "#373a24", width: 62, height: 242 },
+];
+
+type Mode = "home" | "genre" | "my_books" | "available" | "search";
+
+interface RemovedUndo {
+  book: Book;
+  record: BookRecord | null;
+}
+
+export default function InkmoodLandingPage() {
+  const savedHomeScrollRef = useRef(0);
+  const savedShelfScrollRef = useRef(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
   const [store, setStore] = useState<LibraryStoreData | null>(null);
+  const [mode, setMode] = useState<Mode>("home");
+  const [listView, setListView] = useState(false);
+  const [myFilter, setMyFilter] = useState<"all" | ReadingShelfStatus>("all");
+
+  const [activeGenre, setActiveGenre] = useState<GenreSpine | null>(null);
+  const [genreBooks, setGenreBooks] = useState<Book[]>([]);
+  const [genreLoading, setGenreLoading] = useState(false);
+  const [genreError, setGenreError] = useState<string | null>(null);
+
   const [query, setQuery] = useState("");
-  const [olResults, setOlResults] = useState<Book[]>([]);
-  const [searchingOl, setSearchingOl] = useState(false);
+  const [searchResults, setSearchResults] = useState<Book[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+
   const [activeBook, setActiveBook] = useState<Book | null>(null);
+  const [removedUndo, setRemovedUndo] = useState<RemovedUndo | null>(null);
 
   useEffect(() => {
     setStore(loadLibraryStore());
   }, []);
 
-  const books = store?.books || [];
+  // Last book marked "reading" for the Continue reading bookmark (hidden if none)
+  const continueReadingBook = useMemo(() => {
+    if (!store) return null;
+    const readingBooks = store.books.filter(
+      (b) => store.records[b.open_library_key]?.status === "reading"
+    );
+    if (readingBooks.length === 0) return null;
+    readingBooks.sort((a, b) => {
+      const ta = store.records[a.open_library_key]?.progress.updatedAt || "";
+      const tb = store.records[b.open_library_key]?.progress.updatedAt || "";
+      return tb.localeCompare(ta);
+    });
+    return readingBooks[0];
+  }, [store]);
 
-  const handleOpenBook = (book: Book) => {
-    if (store) {
+  const myBooks = useMemo(() => {
+    if (!store) return [];
+    return store.books.filter((b) => {
+      const rec = getBookRecord(store, b);
+      if (myFilter === "all") return true;
+      return rec.status === myFilter;
+    });
+  }, [store, myFilter]);
+
+  const isSaved = (book: Book) => {
+    if (!store) return false;
+    return store.books.some((b) => b.open_library_key === book.open_library_key);
+  };
+
+  const handleToggleSave = (book: Book) => {
+    if (!store) return;
+    if (isSaved(book)) {
+      const prevRecord = store.records[book.open_library_key] || null;
+      const nextBooks = store.books.filter(
+        (b) => b.open_library_key !== book.open_library_key
+      );
+      const nextRecords = { ...store.records };
+      delete nextRecords[book.open_library_key];
+      const next = { books: nextBooks, records: nextRecords };
+      setStore(next);
+      saveLibraryStore(next);
+      setRemovedUndo({ book, record: prevRecord });
+    } else {
       const updated = ensureBookRecord(store, book);
       setStore(updated);
       saveLibraryStore(updated);
+      setRemovedUndo(null);
     }
-    setActiveBook(book);
+  };
+
+  const handleUndoRemove = () => {
+    if (!store || !removedUndo) return;
+    const updated = ensureBookRecord(store, removedUndo.book);
+    if (removedUndo.record) {
+      updated.records[removedUndo.book.open_library_key] = removedUndo.record;
+    }
+    setStore(updated);
+    saveLibraryStore(updated);
+    setRemovedUndo(null);
   };
 
   const handleUpdateRecord = (bookKey: string, patch: Partial<BookRecord>) => {
@@ -61,282 +184,452 @@ export default function LibraryHomePage() {
     saveLibraryStore(next);
   };
 
-  const handleSearchOpenLibrary = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!query.trim()) return;
-    setSearchingOl(true);
+  const handleOpenBook = (book: Book) => {
+    savedShelfScrollRef.current = window.scrollY;
+    if (store) {
+      const updated = ensureBookRecord(store, book);
+      setStore(updated);
+      saveLibraryStore(updated);
+    }
+    setActiveBook(book);
+  };
+
+  const handleCloseBook = () => {
+    setActiveBook(null);
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: savedShelfScrollRef.current, behavior: "auto" });
+    });
+  };
+
+  const loadGenreBooks = async (genre: GenreSpine) => {
+    setGenreLoading(true);
+    setGenreError(null);
     try {
-      const found = await searchOpenLibraryBooks(query);
-      setOlResults(found);
+      const fetched = await fetchBooksBySubject(genre.subject, genre.label, 16);
+      setGenreBooks(fetched);
     } catch {
-      setOlResults([]);
+      setGenreError(
+        `Unable to load ${genre.label} books from Open Library.`
+      );
+      setGenreBooks([]);
     } finally {
-      setSearchingOl(false);
+      setGenreLoading(false);
     }
   };
 
-  const continueReading = useMemo(() => {
-    if (!store) return [];
-    return store.books.filter(
-      (b) => getBookRecord(store, b).status === "reading"
-    );
-  }, [store]);
+  const handleSelectGenre = (genre: GenreSpine) => {
+    savedHomeScrollRef.current = window.scrollY;
+    setActiveGenre(genre);
+    setMode("genre");
+    window.scrollTo({ top: 0, behavior: "auto" });
+    loadGenreBooks(genre);
+  };
 
-  const suggestions = useMemo(() => {
-    if (!store) return [];
-    const readingBooks = store.books.filter((b) => {
-      const st = getBookRecord(store, b).status;
-      return st === "reading" || st === "finished";
+  const handleGoHome = () => {
+    setMode("home");
+    setActiveGenre(null);
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: savedHomeScrollRef.current, behavior: "auto" });
     });
-    const activeAuthors = new Set(readingBooks.map((b) => b.author.toLowerCase()));
-    const activeGenres = new Set(
-      readingBooks.map((b) => (b.metadata?.genre || "").toLowerCase())
-    );
+  };
 
-    return store.books
-      .filter((b) => getBookRecord(store, b).status === "want_to_read")
-      .map((book) => {
-        const sameAuthor = activeAuthors.has(book.author.toLowerCase());
-        const sameGenre = activeGenres.has(
-          (book.metadata?.genre || "").toLowerCase()
-        );
-        const reason = sameAuthor
-          ? `Because you’re reading ${book.author}`
-          : sameGenre
-          ? `Matches your taste in ${book.metadata?.genre}`
-          : "A quiet companion to your current shelf";
-        return { book, reason };
-      })
-      .slice(0, 3);
-  }, [store]);
-
-  const filteredBooks = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return books;
-    return books.filter((b) =>
-      `${b.title} ${b.author} ${b.metadata?.genre || ""} ${(
-        b.metadata?.tags || []
-      ).join(" ")}`
-        .toLowerCase()
-        .includes(q)
-    );
-  }, [books, query]);
-
-  const sections = useMemo(() => {
-    const grouped = SECTION_ORDER.map((s) => ({
-      ...s,
-      books: filteredBooks.filter((b) => b.metadata?.genre === s.id),
-    })).filter((s) => s.books.length > 0);
-
-    const other = filteredBooks.filter(
-      (b) => !SECTION_ORDER.some((s) => s.id === b.metadata?.genre)
-    );
-    if (other.length > 0) {
-      grouped.push({ id: "More", label: "More on the Shelf", books: other });
+  const runSearch = async (term: string) => {
+    const trimmed = term.trim();
+    if (!trimmed) return;
+    savedHomeScrollRef.current = window.scrollY;
+    setMode("search");
+    setSearchLoading(true);
+    setSearchError(null);
+    try {
+      const found = await searchOpenLibraryBooks(trimmed);
+      setSearchResults(found);
+    } catch {
+      setSearchError(
+        "We couldn’t complete your search right now. Check your connection and try again."
+      );
+      setSearchResults([]);
+    } finally {
+      setSearchLoading(false);
     }
-    return grouped;
-  }, [filteredBooks]);
+  };
 
-  const renderWoodenShelf = (shelfBooks: Book[], title: string, keyId: string) => (
-    <section key={keyId} className="space-y-2.5">
-      <div className="flex items-end justify-between px-1">
-        <h2 className="font-serif-display text-2xl font-semibold tracking-tight">
-          {title}
-        </h2>
-        <span className="font-mono-note text-[11px] text-[var(--ink-faint)]">
-          {shelfBooks.length} {shelfBooks.length === 1 ? "book" : "books"}
-          <span className="ml-2 sm:hidden">← swipe →</span>
-        </span>
-      </div>
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    runSearch(query);
+  };
 
-      {/* Books standing face-out on wooden shelf; scrolls sideways on phones */}
-      <div className="relative pt-3">
-        <div className="shelf-scroll flex items-end gap-5 px-4 pb-0 sm:gap-7 sm:px-6">
-          {shelfBooks.map((book) => {
-            const record = store ? getBookRecord(store, book) : null;
-            return (
-              <button
-                key={book.open_library_key}
-                type="button"
-                onClick={() => handleOpenBook(book)}
-                className="group flex shrink-0 flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
-                aria-label={`Open ${book.title} by ${book.author}`}
-              >
-                <div className="shelf-book-card relative overflow-hidden rounded-t-[4px] rounded-r-[6px] rounded-b-[1px] rounded-l-[2px]">
-                  <BookCover
-                    title={book.title}
-                    author={book.author}
-                    src={book.cover_url}
-                    className="h-[192px] w-[128px] rounded-none border-0 sm:h-[222px] sm:w-[148px]"
-                  />
-                  {record?.status === "finished" && (
-                    <span className="absolute right-2 top-2 rounded-full bg-[#64765C] px-2 py-0.5 text-[10px] font-semibold text-[#FAF7F1] shadow">
-                      Finished
-                    </span>
-                  )}
-                  {record?.status === "reading" && (
-                    <span className="absolute right-2 top-2 rounded-full bg-[#6B2D38] px-2 py-0.5 text-[10px] font-semibold text-[#FAF7F1] shadow">
-                      Reading
-                    </span>
-                  )}
-                </div>
-              </button>
-            );
-          })}
-        </div>
+  const listItems =
+    mode === "my_books"
+      ? myBooks
+      : mode === "search"
+      ? searchResults
+      : store?.books || [];
 
-        {/* Realistic wooden shelf ledge beneath standing books */}
-        <div className="wood-shelf-real" />
-
-        {/* Subtle title captions below the shelf */}
-        <div className="shelf-scroll mt-2.5 flex gap-5 px-4 sm:gap-7 sm:px-6">
-          {shelfBooks.map((book) => (
-            <button
-              key={`cap-${book.open_library_key}`}
-              type="button"
-              onClick={() => handleOpenBook(book)}
-              className="w-[128px] shrink-0 text-left sm:w-[148px]"
-            >
-              <p className="font-serif-display truncate text-xs font-semibold hover:text-[var(--accent)]">
-                {book.title}
-              </p>
-              <p className="truncate text-[11px] text-[var(--ink-muted)]">
-                {book.author}
-              </p>
-            </button>
-          ))}
-        </div>
-      </div>
-    </section>
+  const renderGenreSpine = (genre: GenreSpine) => (
+    <button
+      key={genre.id}
+      type="button"
+      onClick={() => handleSelectGenre(genre)}
+      aria-label={`Open ${genre.label} library`}
+      style={{
+        backgroundColor: genre.color,
+        width: `${genre.width}px`,
+        height: `${genre.height}px`,
+      }}
+      className="im-leather-spine"
+    >
+      <span className="im-gold-band top-[14px]" aria-hidden="true" />
+      <span className="im-gold-band top-[21px]" aria-hidden="true" />
+      <span className="im-spine-gold-text text-[14px] sm:text-[15px]">
+        {genre.label}
+      </span>
+      <span className="im-gold-band bottom-[21px]" aria-hidden="true" />
+      <span className="im-gold-band bottom-[14px]" aria-hidden="true" />
+    </button>
   );
 
   return (
-    <div className="space-y-10">
-      {/* Calm Header & Search */}
-      <section className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1.5">
-          <p className="font-mono-note text-[11px] uppercase tracking-[0.22em] text-[var(--accent)]">
-            Your Quiet Library
-          </p>
-          <h1 className="font-serif-display text-4xl font-semibold tracking-tight sm:text-5xl">
-            Take a book from the shelf.
-          </h1>
-          <p className="max-w-lg text-sm leading-relaxed text-[var(--ink-muted)]">
-            Tap any cover standing on the wooden shelves to lift it off and open its pages full-screen.
-          </p>
-        </div>
-
-        <form
-          onSubmit={handleSearchOpenLibrary}
-          className="flex w-full gap-2 sm:max-w-sm"
-        >
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-faint)]" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                if (!e.target.value.trim()) setOlResults([]);
-              }}
-              placeholder="Search title, author, or mood..."
-              className="w-full rounded-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-[var(--accent)]"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={searchingOl}
-            className="inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--plum)] px-4 py-2.5 text-xs font-semibold text-[#FAF7F1] transition hover:opacity-90 disabled:opacity-60"
-          >
-            {searchingOl ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              "Search"
-            )}
-          </button>
-        </form>
-      </section>
-
-      {/* Live Open Library Results Shelf */}
-      {olResults.length > 0 && (
-        <div className="space-y-2">
-          <div className="flex justify-end px-1">
-            <button
-              type="button"
-              onClick={() => setOlResults([])}
-              className="text-xs font-semibold text-[var(--accent)] hover:underline"
-            >
-              Clear search results
-            </button>
-          </div>
-          {renderWoodenShelf(
-            olResults.slice(0, 8),
-            "From Open Library",
-            "ol-shelf"
+    <div className="im-warm-wall relative -mb-16 -mt-6 ml-[calc(50%-50vw)] mr-[calc(50%-50vw)] min-h-[100dvh] w-screen text-[#f3e6cb] sm:-mt-10">
+      {/* LANDING PAGE: One wooden bookcase with exactly TWO shelves & 15 upright genre books */}
+      {mode === "home" && (
+        <main className="mx-auto flex w-full max-w-5xl flex-col items-center px-3 pb-16 pt-6 sm:px-6 sm:pt-8">
+          {/* Continue Reading Bookmark (hidden if no book is marked Reading) */}
+          {continueReadingBook && store && (
+            <div className="mb-4 flex w-full max-w-[820px] justify-center sm:justify-end">
+              <button
+                type="button"
+                onClick={() => handleOpenBook(continueReadingBook)}
+                className="inline-flex min-h-[44px] items-center gap-2.5 rounded-sm border border-[#c9a45c]/65 bg-[#24150c]/95 px-3.5 py-2 text-left text-[#f4e6c8] shadow-md transition hover:border-[#ebd093] hover:bg-[#311d11] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ebd093]"
+              >
+                <Bookmark
+                  className="h-4 w-4 shrink-0 text-[#e0b868]"
+                  aria-hidden="true"
+                />
+                <span className="text-[11px] uppercase tracking-[0.14em] text-[#cbb691]">
+                  Continue reading
+                </span>
+                <span className="max-w-[160px] truncate font-serif-display text-sm font-semibold text-[#f7ecd2] sm:max-w-[220px]">
+                  {continueReadingBook.title}
+                </span>
+              </button>
+            </div>
           )}
-        </div>
+
+          {/* ONE wooden bookcase with exactly TWO shelves: 8 top, 7 bottom */}
+          <div
+            className="im-wood-case"
+            role="navigation"
+            aria-label="Inkmood genre bookcase"
+          >
+            <div className="im-wood-crown" aria-hidden="true" />
+
+            {/* Top Shelf: 8 upright genre books */}
+            <div className="im-shelf-bay" aria-label="Top shelf">
+              {TOP_SHELF_GENRES.map(renderGenreSpine)}
+            </div>
+            <div className="im-wood-plank" aria-hidden="true" />
+
+            {/* Bottom Shelf: 7 upright genre books */}
+            <div className="im-shelf-bay" aria-label="Bottom shelf">
+              {BOTTOM_SHELF_GENRES.map(renderGenreSpine)}
+            </div>
+            <div className="im-wood-plank" aria-hidden="true" />
+          </div>
+
+          {/* Controls Below the Bookcase */}
+          <div className="mt-7 flex w-full max-w-[820px] flex-col items-stretch gap-3 rounded-sm border border-[#b58b42]/30 bg-[#1c1008]/90 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  savedHomeScrollRef.current = window.scrollY;
+                  setMode("my_books");
+                }}
+                className="brass-plate min-h-[44px] rounded-[2px] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em]"
+              >
+                My Books
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  savedHomeScrollRef.current = window.scrollY;
+                  setMode("available");
+                }}
+                className="min-h-[44px] rounded-[2px] border border-[#c9a45c]/55 bg-[#2a180e] px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#f4e6c8] transition hover:bg-[#3a2214]"
+              >
+                Available Books
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  savedHomeScrollRef.current = window.scrollY;
+                  setListView(true);
+                  setMode("available");
+                }}
+                aria-label="Open List View"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[2px] border border-[#c9a45c]/45 px-3 py-2 text-xs font-medium text-[#e9d8b6] transition hover:bg-[#311d11]"
+              >
+                <List className="h-4 w-4" aria-hidden="true" />
+                <span>List View</span>
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleSearchSubmit}
+              className="flex w-full gap-1.5 sm:w-auto sm:min-w-[230px]"
+            >
+              <div className="relative flex-1">
+                <Search
+                  className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#b99e72]"
+                  aria-hidden="true"
+                />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search books..."
+                  aria-label="Search books"
+                  className="min-h-[44px] w-full rounded-[2px] border border-[#b58b42]/50 bg-[#120a05] pl-8 pr-2.5 text-xs text-[#f3e6cb] placeholder-[#a8916b] outline-none focus:border-[#ebd093]"
+                />
+              </div>
+              <button
+                type="submit"
+                className="brass-plate min-h-[44px] rounded-[2px] px-3.5 text-xs font-bold uppercase tracking-wider"
+              >
+                Search
+              </button>
+            </form>
+          </div>
+        </main>
       )}
 
-      {/* Continue Reading Shelf */}
-      {!query && continueReading.length > 0 && store &&
-        renderWoodenShelf(
-          continueReading,
-          "Continue Reading",
-          "continue-shelf"
-        )}
+      {/* GENRE LIBRARY (FULL VINTAGE BOOKCASE) */}
+      {mode === "genre" && activeGenre && (
+        <GenreShelfView
+          genreLabel={activeGenre.label}
+          genreColor={activeGenre.color}
+          books={genreBooks}
+          loading={genreLoading}
+          error={genreError}
+          onRetry={() => loadGenreBooks(activeGenre)}
+          onHome={handleGoHome}
+          onOpenBook={handleOpenBook}
+          onToggleSave={handleToggleSave}
+          isSaved={isSaved}
+        />
+      )}
 
-      {/* Sectioned Wooden Shelves */}
-      <div className="space-y-12">
-        {sections.map((section) =>
-          renderWoodenShelf(section.books, section.label, section.id)
-        )}
-      </div>
-
-      {/* Suggested for you */}
-      {!query && suggestions.length > 0 && (
-        <section className="space-y-4 border-t border-[var(--border)] pt-8">
-          <h2 className="font-serif-display flex items-center gap-2 text-2xl font-semibold">
-            <Sparkles className="h-5 w-5 text-[var(--accent)]" />
-            Suggested for you
-          </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {suggestions.map(({ book, reason }) => (
+      {/* MY BOOKS / AVAILABLE BOOKS / SEARCH LIST VIEW */}
+      {(mode === "my_books" || mode === "available" || mode === "search") && (
+        <section
+          aria-label={
+            mode === "my_books"
+              ? "My Books"
+              : mode === "search"
+              ? "Search results"
+              : "Available Books"
+          }
+          className="im-genre-enter mx-auto w-full max-w-5xl px-4 pb-16 pt-6 sm:px-6"
+        >
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#b58b42]/35 pb-4">
+            <div className="flex items-center gap-3">
               <button
-                key={book.open_library_key}
                 type="button"
-                onClick={() => handleOpenBook(book)}
-                className="group flex items-center gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-3.5 text-left transition hover:border-[var(--accent)]"
+                onClick={handleGoHome}
+                className="brass-plate min-h-[44px] rounded-[2px] px-3.5 py-2 text-xs font-bold uppercase tracking-[0.12em]"
               >
-                <BookCover
-                  title={book.title}
-                  author={book.author}
-                  src={book.cover_url}
-                  className="h-20 w-14 shrink-0"
-                />
-                <div className="min-w-0">
-                  <p className="font-serif-display truncate text-sm font-semibold group-hover:text-[var(--accent)]">
-                    {book.title}
-                  </p>
-                  <p className="truncate text-xs text-[var(--ink-muted)]">
-                    {book.author}
-                  </p>
-                  <p className="mt-1 text-[11px] leading-snug text-[var(--sage)]">
-                    {reason}
-                  </p>
-                </div>
+                Home
               </button>
-            ))}
+              <h1 className="font-serif-display text-2xl font-semibold text-[#f5e7c8]">
+                {mode === "my_books"
+                  ? "My Books"
+                  : mode === "search"
+                  ? `Results for “${query}”`
+                  : "Available Books"}
+              </h1>
+            </div>
+
+            {mode === "my_books" && (
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    ["all", "All"],
+                    ["want_to_read", "Want to Read"],
+                    ["reading", "Reading"],
+                    ["finished", "Finished"],
+                  ] as const
+                ).map(([val, label]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setMyFilter(val)}
+                    className={`min-h-[38px] rounded-[2px] border px-3 text-xs font-medium ${
+                      myFilter === val
+                        ? "border-[#ebd093] bg-[#6b2d38] text-[#f7ecd2]"
+                        : "border-[#b58b42]/45 bg-[#22130b] text-[#e6d5b2]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {mode === "available" && (
+              <button
+                type="button"
+                onClick={() => setListView((v) => !v)}
+                className="min-h-[38px] rounded-[2px] border border-[#b58b42]/45 px-3 text-xs text-[#e9d8b6]"
+              >
+                {listView ? "Grid View" : "List View"}
+              </button>
+            )}
           </div>
+
+          {mode === "search" && searchLoading && (
+            <div
+              role="status"
+              className="flex flex-col items-center justify-center py-16 text-center"
+            >
+              <Loader2 className="h-7 w-7 animate-spin text-[#d8b66c]" />
+              <p className="mt-3 text-sm text-[#e6d5b2]">
+                Searching Open Library...
+              </p>
+            </div>
+          )}
+
+          {mode === "search" && !searchLoading && searchError && (
+            <div
+              role="alert"
+              className="rounded-sm border border-[#a1463b]/55 bg-[#2a130e]/90 p-8 text-center"
+            >
+              <p className="font-serif-display text-xl text-[#f5e5cf]">
+                Search didn’t go through
+              </p>
+              <p className="mt-1 text-xs text-[#d6b9ac]">{searchError}</p>
+              <button
+                type="button"
+                onClick={() => runSearch(query)}
+                className="brass-plate mt-4 min-h-[44px] rounded-[2px] px-4 py-2 text-xs font-bold uppercase tracking-wider"
+              >
+                Try again
+              </button>
+            </div>
+          )}
+
+          {!(mode === "search" && (searchLoading || searchError)) &&
+            listItems.length === 0 && (
+              <div className="rounded-sm border border-[#b58b42]/30 bg-[#1d1109]/85 px-6 py-16 text-center">
+                <p className="font-serif-display text-2xl text-[#f2dfb6]">
+                  {mode === "my_books"
+                    ? "Your shelf is waiting"
+                    : "No books found"}
+                </p>
+                <p className="mt-2 text-xs text-[#c7b08a]">
+                  {mode === "my_books"
+                    ? "Explore a genre shelf or search for a book to start filling your collection."
+                    : "Try a different title or author, or browse a genre shelf from Home."}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleGoHome}
+                  className="brass-plate mt-5 min-h-[44px] rounded-[2px] px-5 py-2 text-xs font-bold uppercase tracking-wider"
+                >
+                  Browse genres
+                </button>
+              </div>
+            )}
+
+          {!(mode === "search" && (searchLoading || searchError)) &&
+            listItems.length > 0 && (
+              <ul
+                className={
+                  listView || mode === "search"
+                    ? "flex flex-col gap-3"
+                    : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                }
+              >
+                {listItems.map((book) => (
+                  <li
+                    key={book.open_library_key}
+                    className="flex items-center gap-3.5 rounded-sm border border-[#b58b42]/35 bg-[#22130b]/95 p-3"
+                  >
+                    <BookCover
+                      title={book.title}
+                      author={book.author}
+                      src={book.cover_url}
+                      className="aspect-[2/3] h-auto w-[56px] shrink-0 rounded-[2px]"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-serif-display text-base font-semibold text-[#f7ecd2]">
+                        {book.title}
+                      </p>
+                      <p className="truncate text-xs italic text-[#cbb691]">
+                        {book.author}
+                      </p>
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenBook(book)}
+                          className="brass-plate min-h-[36px] rounded-[2px] px-3 text-xs font-bold uppercase tracking-wider"
+                        >
+                          Open
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSave(book)}
+                          className="min-h-[36px] rounded-[2px] border border-[#b58b42]/55 px-3 text-xs text-[#f3e6cb] hover:bg-[#3a2214]"
+                        >
+                          {isSaved(book) ? "Remove" : "Save"}
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
         </section>
       )}
 
-      {/* Full-Screen Real Open Book Experience */}
+      {/* Undo Removing a Book Bar (no auto-dismiss timers) */}
+      {removedUndo && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-4 left-1/2 z-50 flex w-[calc(100vw-24px)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-sm border border-[#d7b676] bg-[#24140a] px-4 py-3 text-xs text-[#f5e7c8] shadow-2xl"
+        >
+          <span className="truncate">
+            Removed <strong>{removedUndo.book.title}</strong>.
+          </span>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={handleUndoRemove}
+              className="brass-plate inline-flex min-h-[36px] items-center gap-1 rounded-[2px] px-3 text-xs font-bold uppercase"
+            >
+              <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Undo
+            </button>
+            <button
+              type="button"
+              onClick={() => setRemovedUndo(null)}
+              aria-label="Dismiss undo notice"
+              className="p-1 text-[#cbb691] hover:text-[#f5e7c8]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Existing Full-Screen StPageFlip Open Book */}
       {activeBook && store && (
         <RealOpenBook
           book={activeBook}
           store={store}
           onUpdateRecord={handleUpdateRecord}
-          onClose={() => setActiveBook(null)}
+          onClose={handleCloseBook}
         />
       )}
     </div>
