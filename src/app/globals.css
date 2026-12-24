@@ -448,7 +448,8 @@ body {
   width: 100vw;
   height: 100dvh;
   overflow: hidden;
-  background: #3a2415;
+  background: #2b1a0e;
+  box-shadow: inset 0 0 0 6px #1e1108, inset 0 0 0 8px #5c3a20;
   touch-action: none;
 }
 
@@ -457,8 +458,173 @@ body {
   overflow: hidden;
   color: #3b2a18;
   font-family: var(--font-eb-garamond), "EB Garamond", Georgia, serif;
-  background-color: #e6d2a3;
-  background-image: radial-gradient(ellipse at center, #f0e0b6 35%, #dcc28a 82%, #b48d55 100%);
+  background-color: #ead8ae;
+  background-image: linear-gradient(180deg, #f2e4c1 0%, #ead8ae 52%, #dfc690 100%);
+}
+
+/* One continuous shared paper look across the spine with NO hard divider */
+.im-page.left {
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(92, 60, 28, 0.24) 0%,
+      rgba(255, 246, 224, 0.14) 5%,
+      transparent 16%,
+      transparent 82%,
+      rgba(68, 42, 18, 0.16) 94%,
+      rgba(48, 28, 10, 0.34) 100%
+    ),
+    linear-gradient(180deg, #f2e4c1 0%, #ead8ae 52%, #dfc690 100%);
+  box-shadow:
+    inset 4px 0 0 #d5be8f,
+    inset 7px 0 0 #c2a773;
+}
+
+.im-page.right {
+  background-image:
+    linear-gradient(
+      270deg,
+      rgba(92, 60, 28, 0.24) 0%,
+      rgba(255, 246, 224, 0.14) 5%,
+      transparent 16%,
+      transparent 82%,
+      rgba(68, 42, 18, 0.16) 94%,
+      rgba(48, 28, 10, 0.34) 100%
+    ),
+    linear-gradient(180deg, #f2e4c1 0%, #ead8ae 52%, #dfc690 100%);
+  box-shadow:
+    inset -4px 0 0 #d5be8f,
+    inset -7px 0 0 #c2a773;
+}
+
+.im-page-inner {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 68px 10% 98px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  font-size: clamp(16px, 2.2vh, 21px);
+  line-height: 1.5;
+}
+
+.im-page-inner::-webkit-scrollbar {
+  display: none;
+}
+
+/* Soft curved center gutter ONLY (replaces hard inner box-shadow seam) */
+.im-page.left .im-page-inner {
+  box-shadow: inset -28px 0 36px -26px rgba(64, 38, 12, 0.42);
+}
+
+.im-page.right .im-page-inner {
+  box-shadow: inset 28px 0 36px -26px rgba(64, 38, 12, 0.42);
+}
+
+/* ============================================================
+   3D SOLID BOOK PULL-OUT, TURN 90°, & COVER SWING (~1.5s)
+   ============================================================ */
+
+.bp-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(18, 10, 5, 0.72);
+  backdrop-filter: blur(2px);
+  perspective: 1600px;
+  transition: opacity 0.35s ease;
+}
+
+.bp-book-3d {
+  position: relative;
+  width: min(46vw, 240px);
+  height: min(69vw, 360px);
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.bp-book-3d.phase-slide {
+  transform: translateZ(40px) rotateY(-88deg) scale(0.72);
+}
+
+.bp-book-3d.phase-center {
+  transform: translateZ(90px) rotateY(0deg) scale(1);
+}
+
+.bp-book-3d.phase-open {
+  transform: translateZ(90px) translateX(22%) rotateY(0deg) scale(1.04);
+}
+
+.bp-book-3d.phase-close {
+  transform: translateZ(20px) rotateY(-88deg) scale(0.65);
+  opacity: 0;
+}
+
+.bp-pages-block {
+  position: absolute;
+  inset: 3px;
+  background: radial-gradient(ellipse at center, #f3e4bd 40%, #d4b67c);
+  border: 1px solid #9d7842;
+  box-shadow: inset 18px 0 22px -12px rgba(64, 38, 12, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  color: #3b2a18;
+  font-family: var(--font-eb-garamond), Georgia, serif;
+}
+
+.bp-spine-face {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 34px;
+  transform-origin: left center;
+  transform: rotateY(-90deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #4e241b;
+  border: 1px solid #c9a45c;
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.5);
+}
+
+.bp-front-cover {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.32, 0.72, 0.25, 1);
+  backface-visibility: hidden;
+  border: 4px double #c9a45c;
+  background: #3d1d16;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+}
+
+.bp-book-3d.phase-open .bp-front-cover {
+  transform: rotateY(-178deg);
+}
+
+.bp-fade-only {
+  transition: opacity 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-book-3d,
+  .bp-front-cover,
+  .bp-backdrop {
+    transition: opacity 0.2s ease !important;
+    transform: none !important;
+  }
 }
 
 /* Faint vintage engraved map lines behind sepia catalogue text */

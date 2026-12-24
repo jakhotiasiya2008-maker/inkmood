@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { BookCover } from "@/components/BookCover";
+import { BookPullAnimation } from "@/components/BookPullAnimation";
 import { GenreShelfView } from "@/components/GenreShelfView";
 import { RealOpenBook } from "@/components/RealOpenBook";
 import {
@@ -128,10 +129,13 @@ export default function InkmoodLandingPage() {
 
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Book[]>([]);
+  const [similarResults, setSimilarResults] = useState<Book[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
   const [activeBook, setActiveBook] = useState<Book | null>(null);
+  const [animBook, setAnimBook] = useState<Book | null>(null);
+  const [animDir, setAnimDir] = useState<"open" | "close">("open");
   const [removedUndo, setRemovedUndo] = useState<RemovedUndo | null>(null);
 
   useEffect(() => {
@@ -222,11 +226,16 @@ export default function InkmoodLandingPage() {
       setStore(updated);
       saveLibraryStore(updated);
     }
-    setActiveBook(book);
+    setAnimDir("open");
+    setAnimBook(book);
   };
 
   const handleCloseBook = () => {
+    if (!activeBook) return;
+    const closing = activeBook;
     setActiveBook(null);
+    setAnimDir("close");
+    setAnimBook(closing);
     requestAnimationFrame(() => {
       window.scrollTo({ top: savedShelfScrollRef.current, behavior: "auto" });
     });
@@ -271,14 +280,43 @@ export default function InkmoodLandingPage() {
     setMode("search");
     setSearchLoading(true);
     setSearchError(null);
+    setSimilarResults([]);
     try {
       const found = await searchOpenLibraryBooks(trimmed);
       setSearchResults(found);
+
+      // Fetch similar books by top result's author & subject, without duplicates
+      if (found.length > 0) {
+        const top = found[0];
+        const seen = new Set(found.map((b) => b.open_library_key));
+        const seenTitles = new Set(found.map((b) => b.title.trim().toLowerCase()));
+        const byAuthor = top.author && top.author !== "Unknown Author"
+          ? await searchOpenLibraryBooks(top.author).catch(() => [])
+          : [];
+        const subjectSlug = (top.metadata?.tags?.[0] || "fiction")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "_");
+        const bySubject = await fetchBooksBySubject(subjectSlug, "Similar", 10).catch(
+          () => []
+        );
+        const merged: Book[] = [];
+        for (const cand of [...byAuthor, ...bySubject]) {
+          const normTitle = cand.title.trim().toLowerCase();
+          if (!seen.has(cand.open_library_key) && !seenTitles.has(normTitle)) {
+            seen.add(cand.open_library_key);
+            seenTitles.add(normTitle);
+            merged.push(cand);
+          }
+          if (merged.length >= 12) break;
+        }
+        setSimilarResults(merged);
+      }
     } catch {
       setSearchError(
         "We couldn’t complete your search right now. Check your connection and try again."
       );
       setSearchResults([]);
+      setSimilarResults([]);
     } finally {
       setSearchLoading(false);
     }
@@ -477,16 +515,42 @@ export default function InkmoodLandingPage() {
         />
       )}
 
-      {/* MY BOOKS / AVAILABLE BOOKS / SEARCH LIST VIEW */}
-      {(mode === "my_books" || mode === "available" || mode === "search") && (
+      {/* SEARCH RESULTS AS BOOKSHELVES ("Your search" + "Similar books") */}
+      {mode === "search" && (
+        <div className="w-full space-y-6">
+          <GenreShelfView
+            genreLabel="Your search"
+            genreColor="#6b2d38"
+            books={searchResults}
+            loading={searchLoading}
+            error={searchError}
+            onRetry={() => runSearch(query)}
+            onHome={handleGoHome}
+            onOpenBook={handleOpenBook}
+            onToggleSave={handleToggleSave}
+            isSaved={isSaved}
+          />
+          {!searchLoading && !searchError && similarResults.length > 0 && (
+            <GenreShelfView
+              genreLabel="Similar books"
+              genreColor="#4a3723"
+              books={similarResults}
+              loading={false}
+              error={null}
+              onRetry={() => runSearch(query)}
+              onHome={handleGoHome}
+              onOpenBook={handleOpenBook}
+              onToggleSave={handleToggleSave}
+              isSaved={isSaved}
+            />
+          )}
+        </div>
+      )}
+
+      {/* MY BOOKS / AVAILABLE BOOKS LIST VIEW */}
+      {(mode === "my_books" || mode === "available") && (
         <section
-          aria-label={
-            mode === "my_books"
-              ? "My Books"
-              : mode === "search"
-              ? "Search results"
-              : "Available Books"
-          }
+          aria-label={mode === "my_books" ? "My Books" : "Available Books"}
           className="im-genre-enter mx-auto w-full max-w-5xl px-4 pb-16 pt-6 sm:px-6"
         >
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#b58b42]/35 pb-4">
@@ -499,11 +563,7 @@ export default function InkmoodLandingPage() {
                 Home
               </button>
               <h1 className="font-serif-display text-2xl font-semibold text-[#f5e7c8]">
-                {mode === "my_books"
-                  ? "My Books"
-                  : mode === "search"
-                  ? `Results for “${query}”`
-                  : "Available Books"}
+                {mode === "my_books" ? "My Books" : "Available Books"}
               </h1>
             </div>
 
@@ -544,69 +604,36 @@ export default function InkmoodLandingPage() {
             )}
           </div>
 
-          {mode === "search" && searchLoading && (
-            <div
-              role="status"
-              className="flex flex-col items-center justify-center py-16 text-center"
-            >
-              <Loader2 className="h-7 w-7 animate-spin text-[#d8b66c]" />
-              <p className="mt-3 text-sm text-[#e6d5b2]">
-                Searching Open Library...
+          {listItems.length === 0 && (
+            <div className="rounded-sm border border-[#b58b42]/30 bg-[#1d1109]/85 px-6 py-16 text-center">
+              <p className="font-serif-display text-2xl text-[#f2dfb6]">
+                {mode === "my_books"
+                  ? "Your shelf is waiting"
+                  : "No books found"}
               </p>
-            </div>
-          )}
-
-          {mode === "search" && !searchLoading && searchError && (
-            <div
-              role="alert"
-              className="rounded-sm border border-[#a1463b]/55 bg-[#2a130e]/90 p-8 text-center"
-            >
-              <p className="font-serif-display text-xl text-[#f5e5cf]">
-                Search didn’t go through
+              <p className="mt-2 text-xs text-[#c7b08a]">
+                {mode === "my_books"
+                  ? "Explore a genre shelf or search for a book to start filling your collection."
+                  : "Try a different title or author, or browse a genre shelf from Home."}
               </p>
-              <p className="mt-1 text-xs text-[#d6b9ac]">{searchError}</p>
               <button
                 type="button"
-                onClick={() => runSearch(query)}
-                className="brass-plate mt-4 min-h-[44px] rounded-[2px] px-4 py-2 text-xs font-bold uppercase tracking-wider"
+                onClick={handleGoHome}
+                className="brass-plate mt-5 min-h-[44px] rounded-[2px] px-5 py-2 text-xs font-bold uppercase tracking-wider"
               >
-                Try again
+                Browse genres
               </button>
             </div>
           )}
 
-          {!(mode === "search" && (searchLoading || searchError)) &&
-            listItems.length === 0 && (
-              <div className="rounded-sm border border-[#b58b42]/30 bg-[#1d1109]/85 px-6 py-16 text-center">
-                <p className="font-serif-display text-2xl text-[#f2dfb6]">
-                  {mode === "my_books"
-                    ? "Your shelf is waiting"
-                    : "No books found"}
-                </p>
-                <p className="mt-2 text-xs text-[#c7b08a]">
-                  {mode === "my_books"
-                    ? "Explore a genre shelf or search for a book to start filling your collection."
-                    : "Try a different title or author, or browse a genre shelf from Home."}
-                </p>
-                <button
-                  type="button"
-                  onClick={handleGoHome}
-                  className="brass-plate mt-5 min-h-[44px] rounded-[2px] px-5 py-2 text-xs font-bold uppercase tracking-wider"
-                >
-                  Browse genres
-                </button>
-              </div>
-            )}
-
-          {!(mode === "search" && (searchLoading || searchError)) &&
-            listItems.length > 0 && (
-              <ul
-                className={
-                  listView || mode === "search"
-                    ? "flex flex-col gap-3"
-                    : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                }
-              >
+          {listItems.length > 0 && (
+            <ul
+              className={
+                listView
+                  ? "flex flex-col gap-3"
+                  : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              }
+            >
                 {listItems.map((book) => (
                   <li
                     key={book.open_library_key}
@@ -678,6 +705,20 @@ export default function InkmoodLandingPage() {
             </button>
           </div>
         </div>
+      )}
+
+      {/* Solid 3D Book Pull-Out & Cover Swing Animation (~1.5s) */}
+      {animBook && (
+        <BookPullAnimation
+          book={animBook}
+          direction={animDir}
+          onComplete={() => {
+            if (animDir === "open") {
+              setActiveBook(animBook);
+            }
+            setAnimBook(null);
+          }}
+        />
       )}
 
       {/* Existing Full-Screen StPageFlip Open Book */}
