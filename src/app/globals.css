@@ -461,6 +461,14 @@ body {
   background-image: radial-gradient(ellipse at center, #f0e0b6 35%, #dcc28a 82%, #b48d55 100%);
 }
 
+/* Faint vintage engraved map lines behind sepia catalogue text */
+.im-map-bg {
+  background-image:
+    radial-gradient(ellipse at center, rgba(240, 224, 182, 0.88) 35%, rgba(220, 194, 138, 0.9) 82%, rgba(180, 141, 85, 0.94) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cg fill='none' stroke='%23634525' stroke-opacity='0.14' stroke-width='0.9'%3E%3Cpath d='M0 64 Q80 44 160 72 T320 56'/%3E%3Cpath d='M0 140 Q90 165 180 128 T320 152'/%3E%3Cpath d='M0 228 Q70 198 160 236 T320 210'/%3E%3Ccircle cx='160' cy='160' r='96' stroke-dasharray='3 4'/%3E%3Cpath d='M160 32 L160 288 M32 160 L288 160' stroke-opacity='0.09'/%3E%3Cpath d='M48 272 C108 212 142 204 202 152 S266 86 290 44' stroke-width='1.2' stroke-dasharray='5 4'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 320px 320px;
+}
+
 .im-page-inner {
   height: 100%;
   box-sizing: border-box;
@@ -472,11 +480,27 @@ body {
   line-height: 1.5;
 }
 
-.im-page.left .im-page-inner {
+.im-page.left /* Faint vintage engraved map lines behind sepia catalogue text */
+.im-map-bg {
+  background-image:
+    radial-gradient(ellipse at center, rgba(240, 224, 182, 0.88) 35%, rgba(220, 194, 138, 0.9) 82%, rgba(180, 141, 85, 0.94) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cg fill='none' stroke='%23634525' stroke-opacity='0.14' stroke-width='0.9'%3E%3Cpath d='M0 64 Q80 44 160 72 T320 56'/%3E%3Cpath d='M0 140 Q90 165 180 128 T320 152'/%3E%3Cpath d='M0 228 Q70 198 160 236 T320 210'/%3E%3Ccircle cx='160' cy='160' r='96' stroke-dasharray='3 4'/%3E%3Cpath d='M160 32 L160 288 M32 160 L288 160' stroke-opacity='0.09'/%3E%3Cpath d='M48 272 C108 212 142 204 202 152 S266 86 290 44' stroke-width='1.2' stroke-dasharray='5 4'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 320px 320px;
+}
+
+.im-page-inner {
   box-shadow: inset -38px 0 45px -30px rgba(70, 40, 10, 0.6);
 }
 
-.im-page.right .im-page-inner {
+.im-page.right /* Faint vintage engraved map lines behind sepia catalogue text */
+.im-map-bg {
+  background-image:
+    radial-gradient(ellipse at center, rgba(240, 224, 182, 0.88) 35%, rgba(220, 194, 138, 0.9) 82%, rgba(180, 141, 85, 0.94) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cg fill='none' stroke='%23634525' stroke-opacity='0.14' stroke-width='0.9'%3E%3Cpath d='M0 64 Q80 44 160 72 T320 56'/%3E%3Cpath d='M0 140 Q90 165 180 128 T320 152'/%3E%3Cpath d='M0 228 Q70 198 160 236 T320 210'/%3E%3Ccircle cx='160' cy='160' r='96' stroke-dasharray='3 4'/%3E%3Cpath d='M160 32 L160 288 M32 160 L288 160' stroke-opacity='0.09'/%3E%3Cpath d='M48 272 C108 212 142 204 202 152 S266 86 290 44' stroke-width='1.2' stroke-dasharray='5 4'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 320px 320px;
+}
+
+.im-page-inner {
   box-shadow: inset 38px 0 45px -30px rgba(70, 40, 10, 0.6);
 }
 

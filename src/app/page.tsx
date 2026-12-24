@@ -290,62 +290,109 @@ export default function InkmoodLandingPage() {
 
   return (
     <div className="im-warm-wall relative -mb-16 -mt-6 ml-[calc(50%-50vw)] mr-[calc(50%-50vw)] min-h-[100dvh] w-screen text-[#f3e6cb] sm:-mt-10">
-      {/* LANDING PAGE: One wooden bookcase with exactly TWO shelves & 15 upright genre books */}
+      {/* LANDING PAGE: Search bar at top + 15 genres on top shelf + My/Available Books on lower shelf */}
       {mode === "home" && (
-        <main className="mx-auto flex w-full max-w-5xl flex-col items-center px-3 pb-16 pt-6 sm:px-6 sm:pt-8">
-          {/* Continue Reading Bookmark (hidden if no book is marked Reading) */}
-          {continueReadingBook && store && (
-            <div className="mb-4 flex w-full max-w-[820px] justify-center sm:justify-end">
+        <main className="mx-auto flex w-full max-w-6xl flex-col items-center px-3 pb-16 pt-5 sm:px-6 sm:pt-7">
+          {/* Search bar at the top */}
+          <div className="mb-4 flex w-full max-w-[960px] flex-wrap items-center justify-between gap-3">
+            <form
+              onSubmit={handleSearchSubmit}
+              className="flex w-full max-w-md flex-1 gap-1.5"
+            >
+              <div className="relative flex-1">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#b99e72]"
+                  aria-hidden="true"
+                />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search books by title or author..."
+                  aria-label="Search books"
+                  className="min-h-[42px] w-full rounded-[2px] border border-[#b58b42]/50 bg-[#120a05] pl-9 pr-2.5 text-xs text-[#f3e6cb] placeholder-[#a8916b] outline-none focus:border-[#ebd093]"
+                />
+              </div>
+              <button
+                type="submit"
+                className="brass-plate min-h-[42px] rounded-[2px] px-4 text-xs font-bold uppercase tracking-wider"
+              >
+                Search
+              </button>
+            </form>
+
+            {/* Continue Reading Bookmark (hidden if no book is marked Reading) */}
+            {continueReadingBook && store && (
               <button
                 type="button"
                 onClick={() => handleOpenBook(continueReadingBook)}
-                className="inline-flex min-h-[44px] items-center gap-2.5 rounded-sm border border-[#c9a45c]/65 bg-[#24150c]/95 px-3.5 py-2 text-left text-[#f4e6c8] shadow-md transition hover:border-[#ebd093] hover:bg-[#311d11] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ebd093]"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-sm border border-[#c9a45c]/65 bg-[#24150c]/95 px-3 py-1.5 text-left text-[#f4e6c8] shadow-md transition hover:border-[#ebd093] hover:bg-[#311d11] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ebd093]"
               >
                 <Bookmark
                   className="h-4 w-4 shrink-0 text-[#e0b868]"
                   aria-hidden="true"
                 />
-                <span className="text-[11px] uppercase tracking-[0.14em] text-[#cbb691]">
+                <span className="text-[10px] uppercase tracking-[0.14em] text-[#cbb691]">
                   Continue reading
                 </span>
-                <span className="max-w-[160px] truncate font-serif-display text-sm font-semibold text-[#f7ecd2] sm:max-w-[220px]">
+                <span className="max-w-[150px] truncate font-serif-display text-sm font-semibold text-[#f7ecd2] sm:max-w-[200px]">
                   {continueReadingBook.title}
                 </span>
               </button>
-            </div>
-          )}
+            )}
+          </div>
 
-          {/* ONE wooden bookcase with exactly TWO shelves: 8 top, 7 bottom */}
+          {/* ONE dark old-wood bookcase: ALL 15 genre books in one row on top shelf; My Books & Available Books on lower shelf */}
           <div
-            className="im-wood-case"
+            className="im-wood-case !max-w-[960px]"
             role="navigation"
             aria-label="Inkmood genre bookcase"
           >
             <div className="im-wood-crown" aria-hidden="true" />
 
-            {/* Top Shelf: 8 upright genre books */}
-            <div className="im-shelf-bay" aria-label="Top shelf">
-              {TOP_SHELF_GENRES.map(renderGenreSpine)}
+            {/* Top Shelf: ALL 15 genre books in one single row (swipe sideways on phones, >=44px wide) */}
+            <div
+              className="im-shelf-bay !justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:!justify-center"
+              aria-label="All 15 genres shelf"
+            >
+              {[...TOP_SHELF_GENRES, ...BOTTOM_SHELF_GENRES].map((genre) => (
+                <button
+                  key={genre.id}
+                  type="button"
+                  onClick={() => handleSelectGenre(genre)}
+                  aria-label={`Open ${genre.label} library`}
+                  style={{
+                    backgroundColor: genre.color,
+                    width: `${Math.max(48, Math.round(genre.width * 0.88))}px`,
+                    height: `${genre.height}px`,
+                  }}
+                  className="im-leather-spine"
+                >
+                  <span className="im-gold-band top-[14px]" aria-hidden="true" />
+                  <span className="im-gold-band top-[21px]" aria-hidden="true" />
+                  <span className="im-spine-gold-text text-[13px]">
+                    {genre.label}
+                  </span>
+                  <span className="im-gold-band bottom-[21px]" aria-hidden="true" />
+                  <span className="im-gold-band bottom-[14px]" aria-hidden="true" />
+                </button>
+              ))}
             </div>
             <div className="im-wood-plank" aria-hidden="true" />
 
-            {/* Bottom Shelf: 7 upright genre books */}
-            <div className="im-shelf-bay" aria-label="Bottom shelf">
-              {BOTTOM_SHELF_GENRES.map(renderGenreSpine)}
-            </div>
-            <div className="im-wood-plank" aria-hidden="true" />
-          </div>
-
-          {/* Controls Below the Bookcase */}
-          <div className="mt-7 flex w-full max-w-[820px] flex-col items-stretch gap-3 rounded-sm border border-[#b58b42]/30 bg-[#1c1008]/90 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Lower Shelf: My Books, Available Books & List View */}
+            <div
+              className="im-shelf-bay flex-wrap !items-center !justify-center gap-3 !py-8"
+              aria-label="Your library shelves"
+            >
               <button
                 type="button"
                 onClick={() => {
                   savedHomeScrollRef.current = window.scrollY;
                   setMode("my_books");
                 }}
-                className="brass-plate min-h-[44px] rounded-[2px] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em]"
+                className="brass-plate min-h-[46px] rounded-[2px] px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em]"
               >
                 My Books
               </button>
@@ -355,7 +402,7 @@ export default function InkmoodLandingPage() {
                   savedHomeScrollRef.current = window.scrollY;
                   setMode("available");
                 }}
-                className="min-h-[44px] rounded-[2px] border border-[#c9a45c]/55 bg-[#2a180e] px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#f4e6c8] transition hover:bg-[#3a2214]"
+                className="min-h-[46px] rounded-[2px] border border-[#c9a45c]/65 bg-[#2d1a0e] px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#f4e6c8] shadow-md transition hover:bg-[#3f2515]"
               >
                 Available Books
               </button>
@@ -367,39 +414,13 @@ export default function InkmoodLandingPage() {
                   setMode("available");
                 }}
                 aria-label="Open List View"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[2px] border border-[#c9a45c]/45 px-3 py-2 text-xs font-medium text-[#e9d8b6] transition hover:bg-[#311d11]"
+                className="inline-flex min-h-[46px] items-center gap-1.5 rounded-[2px] border border-[#c9a45c]/45 bg-[#1f1209] px-4 py-2.5 text-xs font-medium text-[#e9d8b6] transition hover:bg-[#311d11]"
               >
                 <List className="h-4 w-4" aria-hidden="true" />
                 <span>List View</span>
               </button>
             </div>
-
-            <form
-              onSubmit={handleSearchSubmit}
-              className="flex w-full gap-1.5 sm:w-auto sm:min-w-[230px]"
-            >
-              <div className="relative flex-1">
-                <Search
-                  className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#b99e72]"
-                  aria-hidden="true"
-                />
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search books..."
-                  aria-label="Search books"
-                  className="min-h-[44px] w-full rounded-[2px] border border-[#b58b42]/50 bg-[#120a05] pl-8 pr-2.5 text-xs text-[#f3e6cb] placeholder-[#a8916b] outline-none focus:border-[#ebd093]"
-                />
-              </div>
-              <button
-                type="submit"
-                className="brass-plate min-h-[44px] rounded-[2px] px-3.5 text-xs font-bold uppercase tracking-wider"
-              >
-                Search
-              </button>
-            </form>
+            <div className="im-wood-plank" aria-hidden="true" />
           </div>
         </main>
       )}
