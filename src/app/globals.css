@@ -464,7 +464,7 @@ body {
 .im-page-inner {
   height: 100%;
   box-sizing: border-box;
-  padding: 64px 10% 76px;
+  padding: 64px 10% 96px;
   display: flex;
   flex-direction: column;
   overflow-y: auto;

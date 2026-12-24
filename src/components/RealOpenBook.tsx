@@ -53,22 +53,31 @@ const TABS = [
   { page: 4, label: "Community" },
 ];
 
-const COMMUNITY_ICON_ROW = [
-  { page: 4, label: "Index", icon: LayoutGrid },
-  { page: 5, label: "Discuss", icon: MessageSquare },
-  { page: 6, label: "Boards", icon: Sparkles },
-  { page: 8, label: "Cast", icon: Users },
-  { page: 12, label: "Music", icon: Music },
-  { page: 7, label: "Clubs", icon: BookOpen },
-  { page: 13, label: "Blogs", icon: PenLine },
-  { page: 14, label: "Capsule", icon: Clock },
+const COMMUNITY_TILES = [
+  { id: "talk", page: 5, label: "Talk", icon: MessageSquare },
+  { id: "create", page: 6, label: "Create", icon: Sparkles },
+  { id: "characters", page: 8, label: "Characters", icon: Users },
+  { id: "capsule", page: 14, label: "Time Capsule", icon: Clock },
 ];
 
-function CommunityIconNav({
+const TALK_TABS = [
+  { page: 5, label: "Discussion" },
+  { page: 7, label: "Clubs" },
+  { page: 13, label: "Blogs" },
+];
+
+const CREATE_TABS = [
+  { page: 6, label: "Aesthetics" },
+  { page: 12, label: "Soundtrack" },
+];
+
+function CommunitySubNav({
   activePage,
+  tabs,
   onJump,
 }: {
   activePage: number;
+  tabs?: Array<{ page: number; label: string }>;
   onJump: (page: number) => void;
 }) {
   return (
@@ -77,43 +86,69 @@ function CommunityIconNav({
       onMouseDown={stopFlip}
       onTouchStart={stopFlip}
       onWheel={stopFlip}
-      className="flex gap-1 overflow-x-auto border-b border-[#8b5a2b]/25 pb-2"
-      role="tablist"
-      aria-label="Community sections"
+      className="flex flex-col gap-2 border-b border-[#8b5a2b]/25 pb-2"
     >
-      {COMMUNITY_ICON_ROW.map((item) => {
-        const Icon = item.icon;
-        const active = activePage === item.page;
-        return (
-          <button
-            key={item.label}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => onJump(item.page)}
-            className={`flex shrink-0 flex-col items-center gap-0.5 rounded px-2 py-1 text-[10px] font-medium transition ${
-              active
-                ? "bg-[#6b2d38] text-[#f8ecd2]"
-                : "text-[#4a2c18] hover:bg-[#8b5a2b]/15"
-            }`}
-          >
-            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{item.label}</span>
-          </button>
-        );
-      })}
+      <div>
+        <button
+          type="button"
+          onClick={() => onJump(4)}
+          className="text-[12px] font-semibold text-[#4a2c18] underline-offset-4 hover:text-[#6b2d38] hover:underline"
+        >
+          ← Back to Community
+        </button>
+      </div>
+      {tabs && (
+        <div className="flex flex-wrap gap-1.5" role="tablist">
+          {tabs.map((tab) => {
+            const active = activePage === tab.page;
+            return (
+              <button
+                key={tab.label}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onJump(tab.page)}
+                className={`rounded px-2.5 py-1 text-[12px] font-semibold transition ${
+                  active
+                    ? "bg-[#6b2d38] text-[#f8ecd2]"
+                    : "border border-[#8b5a2b]/35 bg-[#f6ebd0]/60 text-[#4a2c18] hover:bg-[#f6ebd0]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
 
-const COMMUNITY_INDEX = [
-  { page: 5, label: "Discussion", desc: "Threads, nested replies & spoiler tags" },
-  { page: 6, label: "Aesthetics", desc: "Book themes, quotes & mood board images" },
-  { page: 8, label: "Characters", desc: "Cast portraits, verdicts & case files" },
-  { page: 12, label: "Soundtrack", desc: "Spotify playlists & tracks (no autoplay)" },
-  { page: 7, label: "Clubs", desc: "Reading groups & schedules" },
-  { page: 13, label: "Blogs", desc: "Reader essays, notes & reflections" },
-  { page: 14, label: "Time Capsule", desc: "Sealed predictions unlocked by page" },
+const DEFAULT_SAMPLE_THREADS: DiscussionThread[] = [
+  {
+    id: "sample-open-1",
+    title: "What drew you into the opening chapters?",
+    author: "Clara",
+    body: "The atmosphere feels so quiet and deliberate right from page one. I kept stopping just to notice the details.",
+    upvotes: 6,
+    spoiler: false,
+    spoilerPct: 0,
+    isSample: true,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    replies: [],
+  },
+  {
+    id: "sample-open-2",
+    title: "A turning point I didn’t see coming",
+    author: "Julian",
+    body: "Looking back after the midpoint, every small clue earlier in the book reads completely differently.",
+    upvotes: 4,
+    spoiler: true,
+    spoilerPct: 50,
+    isSample: true,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    replies: [],
+  },
 ];
 
 function getSpotifyEmbedUrl(raw: string): string | null {
@@ -180,6 +215,11 @@ export function RealOpenBook({
   const [discussionLimit, setDiscussionLimit] = useState(6);
   const [blogLimit, setBlogLimit] = useState(6);
   const [openBoardItem, setOpenBoardItem] = useState<BookBoardItem | null>(null);
+  const [showDiscussionForm, setShowDiscussionForm] = useState(false);
+  const [showClubForm, setShowClubForm] = useState(false);
+  const [showBlogForm, setShowBlogForm] = useState(false);
+  const [showBoardForm, setShowBoardForm] = useState(false);
+  const [showSongForm, setShowSongForm] = useState(false);
 
   // Lock background page scroll while book is open full-screen
   useEffect(() => {
@@ -593,7 +633,7 @@ export function RealOpenBook({
         onTouchStart={stopFlip}
         className="pointer-events-none fixed inset-x-0 top-0 z-[180] flex items-center justify-between gap-2 px-3 pt-2.5"
       >
-        <div className="pointer-events-auto flex min-w-0 flex-1 gap-1 overflow-x-auto pb-1">
+        <div className="pointer-events-auto flex min-w-0 flex-1 gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {TABS.map((t) => {
             const active =
               t.page === 4
@@ -624,11 +664,9 @@ export function RealOpenBook({
             className="im-book-btn !px-2.5 !py-1 !text-[12px]"
             title="Change reading page or spoiler mode"
           >
-            {spoilerMode === "safe"
-              ? `Safe · ${pct}%`
-              : spoilerMode === "peek"
-              ? `Peek · ${pct}%`
-              : "All"}
+            {spoilerMode === "all"
+              ? "Spoiler Shield: off"
+              : "Spoiler Shield: on"}
           </button>
           <button
             type="button"
@@ -835,7 +873,7 @@ export function RealOpenBook({
           </div>
         </div>
 
-        {/* PAGE 5 (LEFT): COMMUNITY INDEX */}
+        {/* PAGE 5 (LEFT): COMMUNITY INDEX — 2x2 LARGE TILES (NO ICON ROW, NO PAGE NUMBERS) */}
         <div
           className={`im-page ${spreadMode ? "left" : "right"}`}
           data-density="soft"
@@ -845,45 +883,37 @@ export function RealOpenBook({
             onMouseDown={stopFlip}
             onTouchStart={stopFlip}
             onWheel={stopFlip}
-            className="im-page-inner gap-3"
+            className="im-page-inner gap-5"
           >
-            <CommunityIconNav activePage={4} onJump={flipTo} />
-            <div className="text-center">
-              <p className="font-mono-note text-[10px] uppercase tracking-[0.2em] text-[#7a522c]">
-                Reader Commons
-              </p>
-              <h2 className="mt-1 text-[1.7em] font-semibold">Community</h2>
-              <p className="mt-0.5 text-[12px] italic opacity-75">
-                Cosy paper feed for {book.title} — no infinite scroll, no red dots.
+            <div className="pt-2 text-center">
+              <h2 className="text-[1.85em] font-semibold">Community</h2>
+              <p className="mt-1 text-[14px] italic opacity-80">
+                Talk about {book.title} at your own pace.
               </p>
             </div>
-            <div className="mt-1 flex flex-col gap-2">
-              {COMMUNITY_INDEX.map((item, i) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  onClick={() => flipTo(item.page)}
-                  className="flex items-center justify-between gap-2 rounded border border-[#8b5a2b]/35 bg-[#f6ebd0]/60 px-3 py-2 text-left transition hover:border-[#6b2d38] hover:bg-[#f6ebd0]"
-                >
-                  <div>
-                    <p className="text-[14px] font-semibold text-[#2b1d10]">
-                      {i + 1}. {item.label}
-                    </p>
-                    <p className="text-[11px] italic text-[#5c462f]">
-                      {item.desc}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-mono-note text-[10px] text-[#7a522c]">
-                    p. {item.page + 1}
-                  </span>
-                </button>
-              ))}
+            <div className="my-auto grid grid-cols-2 gap-3.5">
+              {COMMUNITY_TILES.map((tile) => {
+                const Icon = tile.icon;
+                return (
+                  <button
+                    key={tile.id}
+                    type="button"
+                    onClick={() => flipTo(tile.page)}
+                    className="flex min-h-[128px] flex-col items-center justify-center gap-2.5 rounded-md border border-[#8b5a2b]/45 bg-[#f6ebd0]/65 p-4 text-center text-[#3b2a18] shadow-xs transition hover:border-[#6b2d38] hover:bg-[#f8edd1]"
+                  >
+                    <Icon className="h-7 w-7 text-[#6b2d38]" aria-hidden="true" />
+                    <span className="text-[1.05em] font-semibold">
+                      {tile.label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
             <div className="mt-auto text-center text-[0.8em]">5</div>
           </div>
         </div>
 
-        {/* PAGE 6 (RIGHT): DISCUSSION (ONE-COLUMN FEED, 6 POSTS + SHOW MORE) */}
+        {/* PAGE 6 (RIGHT): DISCUSSION (ONE-COLUMN FEED, COLLAPSIBLE FORM, SAMPLE FALLBACK) */}
         <div className="im-page right" data-density="soft">
           <div
             onPointerDown={stopFlip}
@@ -892,44 +922,61 @@ export function RealOpenBook({
             onWheel={stopFlip}
             className="im-page-inner gap-3"
           >
-            <CommunityIconNav activePage={5} onJump={flipTo} />
-            <div className="flex items-center justify-between">
-              <h2 className="text-[1.5em] font-semibold">Discussion</h2>
-              <span className="text-[11px] italic opacity-70">
-                {record.threads.length} {record.threads.length === 1 ? "post" : "posts"}
-              </span>
+            <CommunitySubNav activePage={5} tabs={TALK_TABS} onJump={flipTo} />
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[1.45em] font-semibold">Discussion</h2>
+              <button
+                type="button"
+                onClick={() => setShowDiscussionForm((v) => !v)}
+                className="im-book-btn !px-3 !py-1 !text-[12px]"
+              >
+                {showDiscussionForm ? "Cancel" : "Start a discussion"}
+              </button>
             </div>
-            <form onSubmit={handleAddThread} className="space-y-1.5 text-[13px]">
-              <input
-                value={threadTitle}
-                onChange={(e) => setThreadTitle(e.target.value)}
-                placeholder="Thread title..."
-                className="w-full rounded border border-[#8b5a2b]/40 bg-[#f6ebd0]/80 px-2.5 py-1 outline-none"
-              />
-              <textarea
-                value={threadBody}
-                onChange={(e) => setThreadBody(e.target.value)}
-                rows={2}
-                placeholder="Write a thread..."
-                className="w-full rounded border border-[#8b5a2b]/40 bg-[#f6ebd0]/80 px-2.5 py-1 outline-none"
-              />
-              <div className="flex items-center justify-between">
-                <label className="flex items-center gap-1 text-[12px]">
-                  <input
-                    type="checkbox"
-                    checked={threadSpoiler}
-                    onChange={(e) => setThreadSpoiler(e.target.checked)}
-                  />
-                  Spoiler
-                </label>
-                <button type="submit" className="im-book-btn !px-3 !py-1 !text-[12px]">
-                  Post
-                </button>
-              </div>
-            </form>
+            {showDiscussionForm && (
+              <form
+                onSubmit={(e) => {
+                  handleAddThread(e);
+                  setShowDiscussionForm(false);
+                }}
+                className="space-y-1.5 rounded border border-[#8b5a2b]/35 bg-[#f6ebd0]/65 p-2.5 text-[13px]"
+              >
+                <input
+                  value={threadTitle}
+                  onChange={(e) => setThreadTitle(e.target.value)}
+                  placeholder="Thread title..."
+                  className="w-full rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
+                />
+                <textarea
+                  value={threadBody}
+                  onChange={(e) => setThreadBody(e.target.value)}
+                  rows={2}
+                  placeholder="Write a thread..."
+                  className="w-full rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
+                />
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-1 text-[12px]">
+                    <input
+                      type="checkbox"
+                      checked={threadSpoiler}
+                      onChange={(e) => setThreadSpoiler(e.target.checked)}
+                    />
+                    Spoiler
+                  </label>
+                  <button type="submit" className="im-book-btn !px-3 !py-1 !text-[12px]">
+                    Post
+                  </button>
+                </div>
+              </form>
+            )}
 
             <div className="space-y-3 text-[14px]">
-              {record.threads.slice(0, discussionLimit).map((t) => {
+              {(record.threads.length > 0
+                ? record.threads
+                : DEFAULT_SAMPLE_THREADS
+              )
+                .slice(0, discussionLimit)
+                .map((t) => {
                 const ahead = isAheadSpoiler(t.spoiler, t.spoilerPct);
                 const blurred = ahead && !revealedIds[t.id];
                 const reported = (record.reportedSpoilers || []).includes(t.id);
@@ -1056,58 +1103,82 @@ export function RealOpenBook({
             onWheel={stopFlip}
             className="im-page-inner gap-3"
           >
-            <CommunityIconNav activePage={6} onJump={flipTo} />
-            <h2 className="text-center text-[1.5em] font-semibold">Mood Boards</h2>
-            <div className="grid grid-cols-2 gap-1.5 text-[12px]">
-              {BOOK_COLOR_THEMES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => patch({ theme: t })}
-                  className={`rounded border px-2 py-1.5 text-left font-semibold ${
-                    record.theme.id === t.id ? "ring-2 ring-[#3b2a18]" : ""
-                  }`}
-                  style={{ backgroundColor: t.bg, color: t.text }}
-                >
-                  {t.name}
-                </button>
-              ))}
-            </div>
-            <form onSubmit={handleAddQuote} className="flex gap-1.5 text-[13px]">
-              <input
-                value={boardQuote}
-                onChange={(e) => setBoardQuote(e.target.value)}
-                placeholder="Add quote..."
-                className="flex-1 rounded border border-[#8b5a2b]/40 bg-[#f6ebd0]/80 px-2.5 py-1 outline-none"
-              />
-              <button type="submit" className="im-book-btn inline-flex items-center gap-1 !px-2.5 !py-1 !text-[12px]">
-                <Plus className="h-3 w-3" /> Add
-              </button>
-            </form>
-            <div className="flex items-center justify-between text-[12px]">
-              <label className="flex items-center gap-1">
-                <input
-                  type="checkbox"
-                  checked={rightsChecked}
-                  onChange={(e) => setRightsChecked(e.target.checked)}
-                />
-                <ShieldCheck className="h-3 w-3" /> Rights confirmed
-              </label>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleUploadImage}
-              />
+            <CommunitySubNav activePage={6} tabs={CREATE_TABS} onJump={flipTo} />
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[1.45em] font-semibold">Aesthetics</h2>
               <button
                 type="button"
-                onClick={() => fileRef.current?.click()}
-                className="im-book-btn inline-flex items-center gap-1 !px-2.5 !py-1 !text-[11px]"
+                onClick={() => setShowBoardForm((v) => !v)}
+                className="im-book-btn !px-3 !py-1 !text-[12px]"
               >
-                <ImagePlus className="h-3 w-3" /> Upload
+                {showBoardForm ? "Cancel" : "Add to board"}
               </button>
             </div>
+            {showBoardForm && (
+              <div className="space-y-2 rounded border border-[#8b5a2b]/35 bg-[#f6ebd0]/65 p-2.5">
+                <div className="grid grid-cols-2 gap-1.5 text-[12px]">
+                  {BOOK_COLOR_THEMES.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => patch({ theme: t })}
+                      className={`rounded border px-2 py-1.5 text-left font-semibold ${
+                        record.theme.id === t.id ? "ring-2 ring-[#3b2a18]" : ""
+                      }`}
+                      style={{ backgroundColor: t.bg, color: t.text }}
+                    >
+                      {t.name}
+                    </button>
+                  ))}
+                </div>
+                <form
+                  onSubmit={(e) => {
+                    handleAddQuote(e);
+                    setShowBoardForm(false);
+                  }}
+                  className="flex gap-1.5 text-[13px]"
+                >
+                  <input
+                    value={boardQuote}
+                    onChange={(e) => setBoardQuote(e.target.value)}
+                    placeholder="Add quote..."
+                    className="flex-1 rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
+                  />
+                  <button type="submit" className="im-book-btn inline-flex items-center gap-1 !px-2.5 !py-1 !text-[12px]">
+                    <Plus className="h-3 w-3" /> Add
+                  </button>
+                </form>
+                <div className="flex items-center justify-between text-[12px]">
+                  <label className="flex items-center gap-1">
+                    <input
+                      type="checkbox"
+                      checked={rightsChecked}
+                      onChange={(e) => setRightsChecked(e.target.checked)}
+                    />
+                    <ShieldCheck className="h-3 w-3" /> Rights confirmed
+                  </label>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleUploadImage}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    className="im-book-btn inline-flex items-center gap-1 !px-2.5 !py-1 !text-[11px]"
+                  >
+                    <ImagePlus className="h-3 w-3" /> Upload
+                  </button>
+                </div>
+              </div>
+            )}
+            {record.boardItems.length === 0 && (
+              <p className="py-4 text-center text-[13px] italic opacity-75">
+                Be the first to share a thought.
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-2.5 text-[13px]">
               {record.boardItems.map((it) => (
                 <div
@@ -1191,56 +1262,71 @@ export function RealOpenBook({
             onPointerDown={stopFlip}
             onMouseDown={stopFlip}
             onTouchStart={stopFlip}
+            onWheel={stopFlip}
             className="im-page-inner gap-3"
           >
-            <div className="flex items-center justify-between">
+            <CommunitySubNav activePage={7} tabs={TALK_TABS} onJump={flipTo} />
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[1.45em] font-semibold">Clubs</h2>
               <button
                 type="button"
-                onClick={() => flipTo(4)}
-                className="text-[11px] underline opacity-75 hover:opacity-100"
+                onClick={() => setShowClubForm((v) => !v)}
+                className="im-book-btn !px-3 !py-1 !text-[12px]"
               >
-                ← Community
+                {showClubForm ? "Cancel" : "Create a club"}
               </button>
-              <h2 className="text-[1.6em] font-semibold">Clubs</h2>
-              <span className="w-16" />
             </div>
+            {showClubForm && (
+              <form
+                onSubmit={(e) => {
+                  handleAddClub(e);
+                  setShowClubForm(false);
+                }}
+                className="space-y-1.5 rounded border border-[#8b5a2b]/35 bg-[#f6ebd0]/65 p-2.5 text-[13px]"
+              >
+                <input
+                  value={clubName}
+                  onChange={(e) => setClubName(e.target.value)}
+                  placeholder="Club name"
+                  className="w-full rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
+                />
+                <input
+                  value={clubDesc}
+                  onChange={(e) => setClubDesc(e.target.value)}
+                  placeholder="Description"
+                  className="w-full rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
+                />
+                <input
+                  value={clubSchedule}
+                  onChange={(e) => setClubSchedule(e.target.value)}
+                  placeholder="Reading schedule"
+                  className="w-full rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
+                />
+                <button type="submit" className="im-book-btn !px-3 !py-1 !text-[12px]">
+                  Create club
+                </button>
+              </form>
+            )}
             <div className="space-y-2 text-[14px]">
-              {record.clubs.map((c) => (
-                <div
-                  key={c.id}
-                  className="rounded border border-[#8b5a2b]/30 bg-[#f6ebd0]/50 p-2.5"
-                >
-                  <p className="font-semibold">{c.name}</p>
-                  <p>{c.description}</p>
-                  <p className="mt-1 text-[12px] italic opacity-75">
-                    {c.schedule}
-                  </p>
-                </div>
-              ))}
+              {record.clubs.length === 0 ? (
+                <p className="py-4 text-center text-[13px] italic opacity-75">
+                  Be the first to share a thought.
+                </p>
+              ) : (
+                record.clubs.map((c) => (
+                  <div
+                    key={c.id}
+                    className="rounded border border-[#8b5a2b]/30 bg-[#f6ebd0]/50 p-2.5"
+                  >
+                    <p className="font-semibold">{c.name}</p>
+                    <p>{c.description}</p>
+                    <p className="mt-1 text-[12px] italic opacity-75">
+                      {c.schedule}
+                    </p>
+                  </div>
+                ))
+              )}
             </div>
-            <form onSubmit={handleAddClub} className="space-y-1.5 text-[13px]">
-              <input
-                value={clubName}
-                onChange={(e) => setClubName(e.target.value)}
-                placeholder="Club name"
-                className="w-full rounded border border-[#8b5a2b]/40 bg-[#f6ebd0]/80 px-2.5 py-1 outline-none"
-              />
-              <input
-                value={clubDesc}
-                onChange={(e) => setClubDesc(e.target.value)}
-                placeholder="Description"
-                className="w-full rounded border border-[#8b5a2b]/40 bg-[#f6ebd0]/80 px-2.5 py-1 outline-none"
-              />
-              <input
-                value={clubSchedule}
-                onChange={(e) => setClubSchedule(e.target.value)}
-                placeholder="Reading schedule"
-                className="w-full rounded border border-[#8b5a2b]/40 bg-[#f6ebd0]/80 px-2.5 py-1 outline-none"
-              />
-              <button type="submit" className="im-book-btn !px-3 !py-1 !text-[12px]">
-                Create club
-              </button>
-            </form>
             <div className="mt-auto text-center text-[0.8em]">8</div>
           </div>
         </div>
@@ -1343,43 +1429,49 @@ export function RealOpenBook({
             onPointerDown={stopFlip}
             onMouseDown={stopFlip}
             onTouchStart={stopFlip}
+            onWheel={stopFlip}
             className="im-page-inner gap-3"
           >
-            <div className="flex items-center justify-between">
+            <CommunitySubNav activePage={12} tabs={CREATE_TABS} onJump={flipTo} />
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[1.45em] font-semibold">Soundtrack</h2>
               <button
                 type="button"
-                onClick={() => flipTo(4)}
-                className="text-[11px] underline opacity-75 hover:opacity-100"
+                onClick={() => setShowSongForm((v) => !v)}
+                className="im-book-btn !px-3 !py-1 !text-[12px]"
               >
-                ← Community
+                {showSongForm ? "Cancel" : "Add a track"}
               </button>
-              <h2 className="text-[1.6em] font-semibold">Soundtrack</h2>
-              <span className="w-16" />
             </div>
-            <p className="text-center text-[12px] italic opacity-75">
-              Add public Spotify links (embeds never autoplay).
-            </p>
-            <form onSubmit={handleAddSong} className="space-y-1.5 text-[13px]">
-              <input
-                value={songTitle}
-                onChange={(e) => setSongTitle(e.target.value)}
-                placeholder="Track or playlist name..."
-                className="w-full rounded border border-[#8b5a2b]/40 bg-[#f6ebd0]/80 px-2.5 py-1 outline-none"
-              />
-              <input
-                value={songUrl}
-                onChange={(e) => setSongUrl(e.target.value)}
-                placeholder="https://open.spotify.com/track/..."
-                className="w-full rounded border border-[#8b5a2b]/40 bg-[#f6ebd0]/80 px-2.5 py-1 outline-none"
-              />
-              <button type="submit" className="im-book-btn !px-3 !py-1 !text-[12px]">
-                Add track
-              </button>
-            </form>
+            {showSongForm && (
+              <form
+                onSubmit={(e) => {
+                  handleAddSong(e);
+                  setShowSongForm(false);
+                }}
+                className="space-y-1.5 rounded border border-[#8b5a2b]/35 bg-[#f6ebd0]/65 p-2.5 text-[13px]"
+              >
+                <input
+                  value={songTitle}
+                  onChange={(e) => setSongTitle(e.target.value)}
+                  placeholder="Track or playlist name..."
+                  className="w-full rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
+                />
+                <input
+                  value={songUrl}
+                  onChange={(e) => setSongUrl(e.target.value)}
+                  placeholder="https://open.spotify.com/track/..."
+                  className="w-full rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
+                />
+                <button type="submit" className="im-book-btn !px-3 !py-1 !text-[12px]">
+                  Add track
+                </button>
+              </form>
+            )}
             <div className="space-y-2.5 text-[13px]">
               {(record.soundtrack || []).length === 0 ? (
-                <p className="py-4 text-center italic opacity-70">
-                  No soundtrack links yet. Add the first song for this book.
+                <p className="py-4 text-center italic opacity-75">
+                  Be the first to share a thought.
                 </p>
               ) : (
                 (record.soundtrack || []).map((s) => {
@@ -1437,7 +1529,7 @@ export function RealOpenBook({
           </div>
         </div>
 
-        {/* PAGE 14 (RIGHT): BLOGS (ONE-COLUMN FEED, 6 POSTS + SHOW MORE) */}
+        {/* PAGE 14 (RIGHT): BLOGS (ONE-COLUMN FEED, COLLAPSIBLE FORM) */}
         <div className="im-page right" data-density="soft">
           <div
             onPointerDown={stopFlip}
@@ -1446,36 +1538,47 @@ export function RealOpenBook({
             onWheel={stopFlip}
             className="im-page-inner gap-3"
           >
-            <CommunityIconNav activePage={13} onJump={flipTo} />
-            <div className="flex items-center justify-between">
-              <h2 className="text-[1.5em] font-semibold">Blogs</h2>
-              <span className="text-[11px] italic opacity-70">
-                {(record.blogs || []).length}{" "}
-                {(record.blogs || []).length === 1 ? "post" : "posts"}
-              </span>
-            </div>
-            <form onSubmit={handleAddBlog} className="space-y-1.5 text-[13px]">
-              <input
-                value={blogTitle}
-                onChange={(e) => setBlogTitle(e.target.value)}
-                placeholder="Post title..."
-                className="w-full rounded border border-[#8b5a2b]/40 bg-[#f6ebd0]/80 px-2.5 py-1 outline-none"
-              />
-              <textarea
-                value={blogBody}
-                onChange={(e) => setBlogBody(e.target.value)}
-                rows={3}
-                placeholder="Write a reflection or essay about this book..."
-                className="w-full rounded border border-[#8b5a2b]/40 bg-[#f6ebd0]/80 px-2.5 py-1 outline-none"
-              />
-              <button type="submit" className="im-book-btn !px-3 !py-1 !text-[12px]">
-                Publish post
+            <CommunitySubNav activePage={13} tabs={TALK_TABS} onJump={flipTo} />
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[1.45em] font-semibold">Blogs</h2>
+              <button
+                type="button"
+                onClick={() => setShowBlogForm((v) => !v)}
+                className="im-book-btn !px-3 !py-1 !text-[12px]"
+              >
+                {showBlogForm ? "Cancel" : "Write a blog post"}
               </button>
-            </form>
+            </div>
+            {showBlogForm && (
+              <form
+                onSubmit={(e) => {
+                  handleAddBlog(e);
+                  setShowBlogForm(false);
+                }}
+                className="space-y-1.5 rounded border border-[#8b5a2b]/35 bg-[#f6ebd0]/65 p-2.5 text-[13px]"
+              >
+                <input
+                  value={blogTitle}
+                  onChange={(e) => setBlogTitle(e.target.value)}
+                  placeholder="Post title..."
+                  className="w-full rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
+                />
+                <textarea
+                  value={blogBody}
+                  onChange={(e) => setBlogBody(e.target.value)}
+                  rows={3}
+                  placeholder="Write a reflection or essay about this book..."
+                  className="w-full rounded border border-[#8b5a2b]/40 bg-[#f8edd1] px-2.5 py-1 outline-none"
+                />
+                <button type="submit" className="im-book-btn !px-3 !py-1 !text-[12px]">
+                  Publish post
+                </button>
+              </form>
+            )}
             <div className="space-y-2.5 text-[13px]">
               {(record.blogs || []).length === 0 ? (
-                <p className="py-4 text-center italic opacity-70">
-                  No blog posts yet. Share your longer thoughts here.
+                <p className="py-4 text-center italic opacity-75">
+                  Be the first to share a thought.
                 </p>
               ) : (
                 (record.blogs || []).slice(0, blogLimit).map((b) => (
@@ -1535,17 +1638,8 @@ export function RealOpenBook({
             onTouchStart={stopFlip}
             className="im-page-inner gap-3"
           >
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => flipTo(4)}
-                className="text-[11px] underline opacity-75 hover:opacity-100"
-              >
-                ← Community
-              </button>
-              <h2 className="text-[1.6em] font-semibold">Time Capsule</h2>
-              <span className="w-16" />
-            </div>
+            <CommunitySubNav activePage={14} onJump={flipTo} />
+            <h2 className="text-[1.45em] font-semibold">Time Capsule</h2>
             <TimeCapsulePage
               capsules={record.timeCapsules || []}
               currentPage={record.progress.currentPage}
