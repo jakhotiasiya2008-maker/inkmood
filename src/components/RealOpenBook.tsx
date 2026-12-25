@@ -45,15 +45,6 @@ import {
 } from "./CastSpread";
 import { TimeCapsulePage } from "./TimeCapsulePage";
 import { getBookJourneyOverview } from "@/data/overviews";
-import { HpTrunkOverview } from "./HpTrunkOverview";
-import {
-  JourneyStoryPage,
-} from "./JourneyMapOverview";
-import {
-  COLLAGE_CHARACTERS,
-  CollageMoodRightPage,
-  CollageSketchLeftPage,
-} from "./CollageSpread";
 
 const BOOK_SIZE_STEPS = [40, 50, 75, 100] as const;
 const BOOK_SIZE_KEY = "inkmood_book_size";
@@ -62,8 +53,8 @@ const stopFlip = (e: React.SyntheticEvent) => e.stopPropagation();
 
 const TABS = [
   { page: 2, label: "Overview" },
-  { page: 8, label: "Reviews" },
-  { page: 9, label: "Community" },
+  { page: 6, label: "Reviews" },
+  { page: 8, label: "Community" },
 ];
 
 const COMMUNITY_TILES = [
@@ -106,7 +97,7 @@ function CommunitySubNav({
       <div>
         <button
           type="button"
-          onClick={() => onJump(9)}
+          onClick={() => onJump(8)}
           className="text-[12px] font-semibold text-[#4a2c18] underline-offset-4 hover:text-[#6b2d38] hover:underline"
         >
           ← Back to Community
@@ -213,7 +204,8 @@ export function RealOpenBook({
   const [threadBody, setThreadBody] = useState("");
   const [threadSpoiler, setThreadSpoiler] = useState(false);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
-  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [workDescription, setWorkDescription] = useState<string | null>(null);
   const [reviewBody, setReviewBody] = useState("");
   const [reviewSpoiler, setReviewSpoiler] = useState(false);
   const [boardQuote, setBoardQuote] = useState("");
@@ -277,6 +269,34 @@ export function RealOpenBook({
       document.removeEventListener("fullscreenchange", onFs);
     };
   }, []);
+
+  // Fetch Open Library work description fallback if edition description is missing
+  useEffect(() => {
+    setWorkDescription(null);
+    if (book.metadata?.description) return;
+    if (!book.open_library_key || !/^OL\d+W$/i.test(book.open_library_key)) return;
+    let cancelled = false;
+    fetch(`https://openlibrary.org/works/${book.open_library_key}.json`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const raw =
+          typeof data.description === "string"
+            ? data.description
+            : typeof data.description?.value === "string"
+            ? data.description.value
+            : null;
+        if (raw && raw.trim()) {
+          setWorkDescription(raw.trim());
+        }
+      })
+      .catch(() => {
+        // Ignore network errors silently; box simply stays hidden
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [book.open_library_key, book.metadata?.description]);
 
   // Build StPageFlip using exact settings from inkmood-page-flip.html
   const build = useCallback(() => {
@@ -430,7 +450,31 @@ export function RealOpenBook({
   const record = getBookRecord(store, book);
   const theme = record.theme;
   const journeyOverview = getBookJourneyOverview(book);
-  const hpOffset = journeyOverview ? 4 : 0;
+  const hpOffset = 0;
+  const effectiveDescription =
+    book.metadata?.description?.trim() || workDescription?.trim() || null;
+
+  const bookGenreNorm = (book.metadata?.genre || "").toLowerCase().trim();
+  const bookTagsSet = new Set(
+    (book.metadata?.tags || []).map((t) => t.toLowerCase().trim())
+  );
+  const similarBooks = store.books.filter((b) => {
+    if (b.open_library_key === book.open_library_key) return false;
+    if (
+      b.author &&
+      book.author &&
+      b.author.toLowerCase() === book.author.toLowerCase()
+    ) {
+      return true;
+    }
+    const g = (b.metadata?.genre || "").toLowerCase().trim();
+    if (bookGenreNorm && g && (g === bookGenreNorm || g.includes(bookGenreNorm) || bookGenreNorm.includes(g))) {
+      return true;
+    }
+    return (b.metadata?.tags || []).some((t) =>
+      bookTagsSet.has(t.toLowerCase().trim())
+    );
+  });
   const spoilerMode: SpoilerMode = record.spoilerMode || "safe";
   const showSpoilerPrompt = !record.hasSetProgress || spoilerModalOpen;
   const buyUrl =
@@ -707,13 +751,13 @@ export function RealOpenBook({
       >
         <div className="pointer-events-auto flex min-w-0 flex-1 gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {TABS.map((t) => {
-            const targetPage = t.page === 2 ? 2 : t.page + hpOffset;
+            const targetPage = t.page;
             const active =
-              t.page === 9
-                ? currentPage >= 9 + hpOffset
-                : t.page === 2
-                ? currentPage >= 2 && currentPage <= 7 + hpOffset
-                : currentPage === targetPage;
+              t.page === 8
+                ? currentPage >= 8
+                : t.page === 6
+                ? currentPage === 6 || currentPage === 7
+                : currentPage >= 2 && currentPage <= 5;
             return (
               <button
                 key={t.page}
@@ -875,15 +919,6 @@ export function RealOpenBook({
           panStartRef.current = null;
         }}
       >
-        {/* Calm single-spread Harry Potter Trunk Overview (p. 3-4) */}
-        {journeyOverview && (currentPage === 2 || currentPage === 3) && (
-          <HpTrunkOverview
-            zoomPct={zoomPct}
-            stopFlip={stopFlip}
-            onJoinTalk={() => flipTo(10 + hpOffset)}
-          />
-        )}
-
         {/* Exact StPageFlip Stage from inkmood-page-flip.html */}
         <div
           ref={stageRef}
@@ -929,8 +964,8 @@ export function RealOpenBook({
             >
               {[
                 { page: 2, label: "Overview" },
-                { page: 8, label: "Reviews" },
-                { page: 9, label: "Community" },
+                { page: 6, label: "Reviews" },
+                { page: 8, label: "Community" },
               ].map((item) => (
                 <button
                   key={item.page}
@@ -946,9 +981,9 @@ export function RealOpenBook({
           </div>
         </div>
 
-        {/* OVERVIEW SPREAD 1 (LEFT): COVER, TITLE, AUTHOR, STATUS */}
+        {/* OVERVIEW SPREAD 1 (LEFT): COVER & DETAILS */}
         <div
-          className={`im-page im-map-bg ${spreadMode ? "left" : "right"}`}
+          className={`im-page ${spreadMode ? "left" : "right"}`}
           data-density="soft"
         >
           <div
@@ -958,24 +993,16 @@ export function RealOpenBook({
             onWheel={stopFlip}
             className="im-page-inner items-center justify-center gap-3.5 text-center"
           >
-            <div className="flex items-center gap-2 text-[#6b2d38]">
-              <Swords className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="cat-condensed text-[11px] font-bold uppercase tracking-[0.22em]">
-                {journeyOverview ? "Reader's Journey" : "Mail-Order Catalogue"}
-              </span>
-              <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-            </div>
-
-            <div className="border-4 border-double border-[#4a2c18] bg-[#f4e6c2]/75 p-2.5 shadow-[inset_0_0_0_1px_rgba(139,90,43,0.45),0_16px_30px_-14px_rgba(40,20,5,0.5)]">
+            <div className="border-4 border-double border-[#4a2c18] bg-[#f6ecd2]/70 p-2.5 shadow-[0_14px_26px_-14px_rgba(40,20,5,0.45)]">
               <BookCover
                 title={book.title}
                 author={book.author}
                 src={book.cover_url}
-                className="aspect-[2/3] h-auto w-[170px] rounded-none border border-[#8b5a2b]/50 sm:w-[210px]"
+                className="aspect-[2/3] h-auto w-[170px] rounded-none border border-[#8b5a2b]/45 sm:w-[210px]"
               />
             </div>
 
-            <div className="max-w-xs border-y border-[#4a2c18]/45 py-2">
+            <div className="max-w-xs border-y border-[#4a2c18]/40 py-2">
               <p className="font-mono-note text-[10px] uppercase tracking-[0.2em] text-[#7a1f1f]">
                 Cat. No. {catalogueNumber(book.open_library_key)}
               </p>
@@ -987,319 +1014,139 @@ export function RealOpenBook({
               </p>
             </div>
 
-            <div className="flex flex-wrap justify-center gap-1.5">
-              {(
-                [
-                  ["want_to_read", "Want to Read"],
-                  ["reading", "Reading"],
-                  ["finished", "Finished"],
-                ] as Array<[ReadingShelfStatus, string]>
-              ).map(([val, label]) => {
-                const active = record.status === val;
-                return (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() => patch({ status: val })}
-                    className={`border-2 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.1em] transition ${
-                      active
-                        ? "border-[#7a1f1f] bg-[#7a1f1f]/12 text-[#7a1f1f]"
-                        : "border-[#4a2c18]/45 bg-transparent text-[#4a2c18] hover:border-[#4a2c18]"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mt-auto text-center text-[0.8em]">3</div>
-          </div>
-        </div>
-
-        {/* OVERVIEW SPREAD 1 (RIGHT): STORY OVERVIEW (OPEN LIBRARY, NO SPOILERS) */}
-        <div className="im-page im-map-bg right" data-density="soft">
-          <div
-            onPointerDown={stopFlip}
-            onMouseDown={stopFlip}
-            onTouchStart={stopFlip}
-            onWheel={stopFlip}
-            className="im-page-inner gap-3.5"
-          >
-            <div className="flex items-center justify-between border-b-2 border-[#4a2c18] pb-1.5">
-              <h2 className="cat-condensed text-[1.25em] font-bold uppercase tracking-[0.08em] text-[#2b1d10]">
-                Story Overview
-              </h2>
-              <span className="font-mono-note text-[9px] uppercase tracking-[0.14em] text-[#7a1f1f]">
-                Spoiler-Free
-              </span>
-            </div>
-
-            <table className="w-full border-collapse text-[13px]">
+            <table className="w-full max-w-xs border-collapse text-[13px]">
               <tbody>
-                <tr className="border-b border-[#4a2c18]/30">
-                  <th className="py-1.5 text-left font-normal uppercase tracking-[0.12em] text-[#6e5232]">
-                    First published
+                <tr className="border-b border-[#4a2c18]/25">
+                  <th className="py-1 text-left font-normal uppercase tracking-[0.1em] text-[#6e5232]">
+                    Published
                   </th>
-                  <td className="py-1.5 text-right font-semibold text-[#2b1d10]">
-                    {book.first_publish_year || "Classic edition"}
+                  <td className="py-1 text-right font-semibold text-[#2b1d10]">
+                    {book.first_publish_year || "—"}
                   </td>
                 </tr>
-                <tr className="border-b border-[#4a2c18]/30">
-                  <th className="py-1.5 text-left font-normal uppercase tracking-[0.12em] text-[#6e5232]">
+                <tr className="border-b border-[#4a2c18]/25">
+                  <th className="py-1 text-left font-normal uppercase tracking-[0.1em] text-[#6e5232]">
                     Pages
                   </th>
-                  <td className="py-1.5 text-right font-semibold text-[#2b1d10]">
+                  <td className="py-1 text-right font-semibold text-[#2b1d10]">
                     {record.progress.totalPages || book.total_pages || "—"}
                   </td>
                 </tr>
-                <tr className="border-b border-[#4a2c18]/30">
-                  <th className="py-1.5 text-left font-normal uppercase tracking-[0.12em] text-[#6e5232]">
+                <tr className="border-b border-[#4a2c18]/25">
+                  <th className="py-1 text-left font-normal uppercase tracking-[0.1em] text-[#6e5232]">
                     Genre
                   </th>
-                  <td className="py-1.5 text-right font-semibold text-[#2b1d10]">
+                  <td className="py-1 text-right font-semibold text-[#2b1d10]">
                     {book.metadata?.genre || "Fiction"}
                   </td>
                 </tr>
               </tbody>
             </table>
+            <div className="mt-auto text-center text-[0.8em]">3</div>
+          </div>
+        </div>
 
-            {journeyOverview ? (
-              <JourneyStoryPage
-                stops={journeyOverview.storyStops}
-                moodItems={journeyOverview.moodItems}
-              />
-            ) : (
-              <>
-                <div className="rounded border border-[#4a2c18]/35 bg-[#f7ecd0]/75 p-3 text-[13.5px] leading-relaxed text-[#3b2a18]">
-                  <p className={descExpanded ? "" : "line-clamp-6"}>
-                    {book.metadata?.description ||
-                      "No synopsis is listed for this edition yet."}
-                  </p>
-                  {book.metadata?.description && book.metadata.description.length > 220 && (
-                    <button
-                      type="button"
-                      onClick={() => setDescExpanded((v) => !v)}
-                      className="mt-1 text-[11px] font-semibold text-[#7a1f1f] underline underline-offset-2"
-                    >
-                      {descExpanded ? "Read less" : "Read more"}
-                    </button>
-                  )}
-                  <p className="mt-2 border-t border-[#8b5a2b]/25 pt-1.5 font-mono-note text-[9.5px] uppercase tracking-[0.12em] text-[#6e5232]">
-                    Source: Open Library · Overview coming soon
-                  </p>
-                </div>
+        {/* OVERVIEW SPREAD 1 (RIGHT): DESCRIPTION (HIDDEN IF NONE), STATUS & REACTIONS */}
+        <div className="im-page right" data-density="soft">
+          <div
+            onPointerDown={stopFlip}
+            onMouseDown={stopFlip}
+            onTouchStart={stopFlip}
+            onWheel={stopFlip}
+            className="im-page-inner gap-4"
+          >
+            <h2 className="cat-condensed border-b border-[#4a2c18]/45 pb-1.5 text-[1.25em] font-bold uppercase tracking-[0.08em] text-[#2b1d10]">
+              Overview
+            </h2>
 
-                <div className="flex flex-wrap justify-center gap-2 pt-1">
-                  {(
-                    [
-                      ["loved", "Loved"],
-                      ["liked", "Liked"],
-                      ["not_for_me", "Not for me"],
-                    ] as const
-                  ).map(([val, label]) => {
-                    const active = record.sentiment === val;
-                    return (
-                      <button
-                        key={val}
-                        type="button"
-                        onClick={() => patch({ sentiment: active ? null : val })}
-                        className={`rounded-sm border px-2.5 py-0.5 text-[11px] font-semibold transition ${
-                          active
-                            ? "border-[#4a2c18] bg-[#4a2c18] text-[#f5e7c8]"
-                            : "border-[#8b5a2b]/40 bg-[#f6ebd0]/50 text-[#4a2c18] hover:bg-[#f6ebd0]"
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
+            {effectiveDescription && (
+              <div className="rounded border border-[#4a2c18]/25 bg-[#f7eed4]/70 p-3.5 text-[14px] leading-relaxed text-[#3b2a18]">
+                <p className={descExpanded ? "" : "line-clamp-6"}>
+                  {effectiveDescription}
+                </p>
+                {effectiveDescription.length > 220 && (
+                  <button
+                    type="button"
+                    onClick={() => setDescExpanded((v) => !v)}
+                    className="mt-1 text-[11px] font-semibold text-[#7a1f1f] underline underline-offset-2"
+                  >
+                    {descExpanded ? "Read less" : "Read more"}
+                  </button>
+                )}
+                <p className="mt-2 border-t border-[#8b5a2b]/20 pt-1.5 font-mono-note text-[9.5px] uppercase tracking-[0.12em] text-[#6e5232]">
+                  Source: Open Library
+                </p>
+              </div>
             )}
+
+            <div className="space-y-2">
+              <p className="font-mono-note text-[10px] uppercase tracking-[0.16em] text-[#6e5232]">
+                Reading status
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ["want_to_read", "Want to Read"],
+                    ["reading", "Reading"],
+                    ["finished", "Finished"],
+                  ] as Array<[ReadingShelfStatus, string]>
+                ).map(([val, label]) => {
+                  const active = record.status === val;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => patch({ status: val })}
+                      className={`border-2 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.1em] transition ${
+                        active
+                          ? "border-[#7a1f1f] bg-[#7a1f1f]/12 text-[#7a1f1f]"
+                          : "border-[#4a2c18]/40 bg-transparent text-[#4a2c18] hover:border-[#4a2c18]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="font-mono-note text-[10px] uppercase tracking-[0.16em] text-[#6e5232]">
+                Your reaction
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ["loved", "Loved"],
+                    ["liked", "Liked"],
+                    ["not_for_me", "Not for me"],
+                  ] as const
+                ).map(([val, label]) => {
+                  const active = record.sentiment === val;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => patch({ sentiment: active ? null : val })}
+                      className={`rounded-sm border px-3 py-1 text-[12px] font-semibold transition ${
+                        active
+                          ? "border-[#4a2c18] bg-[#4a2c18] text-[#f5e7c8]"
+                          : "border-[#8b5a2b]/40 bg-[#f6ebd0]/55 text-[#4a2c18] hover:bg-[#f6ebd0]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div className="mt-auto text-center text-[0.8em]">4</div>
           </div>
         </div>
 
-        {/* OVERVIEW CHARACTER SPREADS: Harry, Hermione & Ron scrapbook collages for HP; generic otherwise */}
-        {journeyOverview ? (
-          COLLAGE_CHARACTERS.flatMap((cfg, idx) => [
-            <div
-              key={`${cfg.id}-left`}
-              className={`im-page im-map-bg ${spreadMode ? "left" : "right"}`}
-              data-density="soft"
-            >
-              <div
-                onPointerDown={stopFlip}
-                onMouseDown={stopFlip}
-                onTouchStart={stopFlip}
-                onWheel={stopFlip}
-                className="im-page-inner gap-2"
-              >
-                <CollageSketchLeftPage
-                  config={cfg}
-                  uploadedSrc={(record.journeyImages || {})[cfg.id]}
-                  onUpload={(dataUrl) =>
-                    patch({
-                      journeyImages: {
-                        ...(record.journeyImages || {}),
-                        [cfg.id]: dataUrl,
-                      },
-                    })
-                  }
-                  onOpenCharactersTab={() => flipTo(16)}
-                  musicUrl={record.journeyMusicUrl || ""}
-                  onSaveMusicUrl={(url) => patch({ journeyMusicUrl: url })}
-                  spoilerHidden={false}
-                  pageNum={5 + idx * 2}
-                />
-              </div>
-            </div>,
-            <div
-              key={`${cfg.id}-right`}
-              className="im-page im-map-bg right"
-              data-density="soft"
-            >
-              <div
-                onPointerDown={stopFlip}
-                onMouseDown={stopFlip}
-                onTouchStart={stopFlip}
-                onWheel={stopFlip}
-                className="im-page-inner gap-2"
-              >
-                <CollageMoodRightPage
-                  config={cfg}
-                  spoilerHidden={false}
-                  pageNum={6 + idx * 2}
-                />
-              </div>
-            </div>,
-          ])
-        ) : (
-          [0, 1].map((slotIdx) => {
-            const ch = (record.characters || [])[slotIdx];
-            const hidden = ch && isAheadSpoiler(ch.spoilerPct > 0, ch.spoilerPct);
-            return (
-              <div
-                key={`meet-char-${slotIdx}`}
-                className={`im-page im-map-bg ${slotIdx === 0 ? (spreadMode ? "left" : "right") : "right"}`}
-                data-density="soft"
-              >
-                <div
-                  onPointerDown={stopFlip}
-                  onMouseDown={stopFlip}
-                  onTouchStart={stopFlip}
-                  onWheel={stopFlip}
-                  className="im-page-inner gap-3"
-                >
-                  <div className="flex items-center justify-between border-b-2 border-[#4a2c18] pb-1">
-                    <h2 className="cat-condensed text-[1.15em] font-bold uppercase tracking-[0.08em] text-[#2b1d10]">
-                      Meet the Characters
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => flipTo(12)}
-                      className="text-[11px] font-semibold text-[#7a1f1f] underline"
-                    >
-                      Add character
-                    </button>
-                  </div>
-
-                  {!ch ? (
-                    <div className="my-auto flex flex-col items-center justify-center rounded border border-dashed border-[#4a2c18]/40 bg-[#f7ecd0]/60 p-6 text-center">
-                      <Users className="h-7 w-7 text-[#6b2d38]/75" aria-hidden="true" />
-                      <p className="mt-2 font-serif-display text-base font-semibold text-[#2b1d10]">
-                        No character entry here yet
-                      </p>
-                      <p className="mt-1 text-[12px] italic text-[#5c462f]">
-                        Characters you add in Community appear here automatically.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => flipTo(12)}
-                        className="im-book-btn mt-3 !px-3 !py-1 !text-[12px]"
-                      >
-                        Add character
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex flex-1 flex-col items-center gap-2.5 text-center">
-                      <div className="flex h-28 w-24 items-center justify-center overflow-hidden rounded-t-full border-4 border-double border-[#4a2c18] bg-[#e5d2a7] shadow-inner">
-                        {ch.images?.[0]?.src && !hidden ? (
-                          <img
-                            src={ch.images[0].src}
-                            alt={ch.name}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <span className="font-serif-display text-2xl font-semibold text-[#4a2c18]/80">
-                            {hidden
-                              ? "?"
-                              : ch.name
-                                  .split(/\s+/)
-                                  .map((w) => w[0])
-                                  .slice(0, 2)
-                                  .join("")}
-                          </span>
-                        )}
-                      </div>
-
-                      <div>
-                        <p className="cat-condensed text-[1.25em] font-bold uppercase tracking-[0.04em] text-[#2b1d10]">
-                          {hidden ? "Spoiler Character" : ch.name}{" "}
-                          {ch.isSample && (
-                            <span className="font-serif-display text-[11px] font-normal italic lowercase text-[#6e5232]">
-                              (sample)
-                            </span>
-                          )}
-                        </p>
-                        <p className={`mt-0.5 text-[12.5px] italic text-[#5c462f] ${hidden ? "blur-xs select-none" : ""}`}>
-                          {ch.roleNote}
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap justify-center gap-1.5">
-                        {(ch.traits || []).slice(0, 3).map((tr) => (
-                          <span
-                            key={tr}
-                            className="rounded-sm border border-[#4a2c18]/40 bg-[#f7ecd0]/80 px-2 py-0.5 text-[11px] font-medium text-[#3b2a18]"
-                          >
-                            {tr}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="w-full rounded border border-[#4a2c18]/30 bg-[#f7ecd0]/70 p-2.5">
-                        <div className="mb-1.5 flex justify-center gap-1.5">
-                          {["#5d1f22", "#1e3d2d", "#7b5a1e", "#2b1d10"].map((sw) => (
-                            <span
-                              key={sw}
-                              aria-hidden="true"
-                              className="h-4 w-6 rounded-[1px] border border-[#4a2c18]/30"
-                              style={{ backgroundColor: sw }}
-                            />
-                          ))}
-                        </div>
-                        {ch.quotes?.[0] && (
-                          <p className={`text-[12px] italic text-[#3b2a18] ${hidden ? "blur-xs select-none" : ""}`}>
-                            “{ch.quotes[0]}”
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="mt-auto text-center text-[0.8em]">
-                    {slotIdx === 0 ? 5 : 6}
-                  </div>
-                </div>
-              </div>
-            );
-          })
-        )}
-
-        {/* OVERVIEW SPREAD 3 (LEFT): MY NOTES & QUOTES */}
+        {/* OVERVIEW SPREAD 2 (LEFT): MY NOTES & QUOTES */}
         <div
-          className={`im-page im-map-bg ${spreadMode ? "left" : "right"}`}
+          className={`im-page ${spreadMode ? "left" : "right"}`}
           data-density="soft"
         >
           <div
@@ -1325,12 +1172,12 @@ export function RealOpenBook({
               placeholder="Write down favorite passages, quiet impressions, or questions as you read..."
               className="w-full flex-1 rounded border border-[#8b5a2b]/45 bg-[#f8edd1]/85 p-3 text-[13.5px] leading-relaxed outline-none"
             />
-            <div className="mt-auto text-center text-[0.8em]">7</div>
+            <div className="mt-auto text-center text-[0.8em]">5</div>
           </div>
         </div>
 
-        {/* OVERVIEW SPREAD 3 (RIGHT): SIMILAR BOOKS & WHERE TO BUY */}
-        <div className="im-page im-map-bg right" data-density="soft">
+        {/* OVERVIEW SPREAD 2 (RIGHT): SIMILAR BOOKS (HIDDEN IF NONE) & WHERE TO BUY */}
+        <div className="im-page right" data-density="soft">
           <div
             onPointerDown={stopFlip}
             onMouseDown={stopFlip}
@@ -1338,26 +1185,41 @@ export function RealOpenBook({
             onWheel={stopFlip}
             className="im-page-inner gap-4"
           >
-            <div className="border-b-2 border-[#4a2c18] pb-1.5">
-              <h2 className="cat-condensed text-[1.2em] font-bold uppercase tracking-[0.08em] text-[#2b1d10]">
-                Similar Books
-              </h2>
-            </div>
-            <div className="rounded border border-[#4a2c18]/35 bg-[#f7ecd0]/75 p-3 text-[13px]">
-              {store.books
-                .filter((b) => b.open_library_key !== book.open_library_key)
-                .slice(0, 4)
-                .map((sim) => (
-                  <p
-                    key={sim.open_library_key}
-                    className="border-b border-[#8b5a2b]/20 py-1.5 last:border-b-0"
-                  >
-                    <strong className="text-[#2b1d10]">{sim.title}</strong>{" "}
-                    <span className="italic text-[#5c462f]">by {sim.author}</span>
-                    {sim.author === book.author ? " · More by this author" : ""}
-                  </p>
-                ))}
-            </div>
+            {similarBooks.length > 0 && (
+              <>
+                <div className="border-b-2 border-[#4a2c18] pb-1.5">
+                  <h2 className="cat-condensed text-[1.2em] font-bold uppercase tracking-[0.08em] text-[#2b1d10]">
+                    Similar Books
+                  </h2>
+                </div>
+                <div className="space-y-2 rounded border border-[#4a2c18]/35 bg-[#f7ecd0]/75 p-3 text-[13px]">
+                  {similarBooks.slice(0, 4).map((sim) => (
+                    <div
+                      key={sim.open_library_key}
+                      className="flex items-center gap-2.5 border-b border-[#8b5a2b]/20 pb-2 last:border-b-0 last:pb-0"
+                    >
+                      <BookCover
+                        title={sim.title}
+                        author={sim.author}
+                        src={sim.cover_url}
+                        className="aspect-[2/3] h-auto w-9 shrink-0 rounded-none border border-[#8b5a2b]/35"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-[#2b1d10]">
+                          {sim.title}
+                        </p>
+                        <p className="truncate text-[12px] italic text-[#5c462f]">
+                          by {sim.author}
+                          {sim.author.toLowerCase() === book.author.toLowerCase()
+                            ? " · Same author"
+                            : ""}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
 
             <div className="border-b-2 border-[#4a2c18] pb-1.5">
               <h2 className="cat-condensed text-[1.2em] font-bold uppercase tracking-[0.08em] text-[#2b1d10]">
@@ -1379,11 +1241,11 @@ export function RealOpenBook({
                 Affiliate disclosure: Inkmood may earn a small commission from qualifying book purchases at no extra cost to you.
               </p>
             </div>
-            <div className="mt-auto text-center text-[0.8em]">8</div>
+            <div className="mt-auto text-center text-[0.8em]">6</div>
           </div>
         </div>
 
-        {/* PAGE 9 (LEFT): REVIEWS */}
+        {/* PAGE 7 (LEFT): REVIEWS — WRITE A REVIEW */}
         <div
           className={`im-page ${spreadMode ? "left" : "right"}`}
           data-density="soft"
@@ -1395,31 +1257,41 @@ export function RealOpenBook({
             onWheel={stopFlip}
             className="im-page-inner gap-3"
           >
-            <h2 className="text-center text-[1.7em] font-semibold">Reviews</h2>
-            <form onSubmit={handleAddReview} className="space-y-1.5 text-[13px]">
-              <div className="flex items-center gap-1 text-base">
+            <h2 className="border-b border-[#4a2c18]/40 pb-1.5 text-center text-[1.6em] font-semibold">
+              Reviews
+            </h2>
+            <p className="text-center text-[12px] italic text-[#5c462f]">
+              Share your rating and thoughts on {book.title}.
+            </p>
+            <form onSubmit={handleAddReview} className="space-y-2.5 text-[13px]">
+              <div className="flex items-center gap-1.5">
                 {[1, 2, 3, 4, 5].map((s) => (
                   <button
                     key={s}
                     type="button"
-                    onClick={() => setReviewRating(s)}
-                    className={
-                      reviewRating >= s ? "text-[#8b5a2b]" : "text-[#b89f72]"
-                    }
+                    aria-label={`Rate ${s} star${s === 1 ? "" : "s"}`}
+                    aria-pressed={reviewRating >= s}
+                    onClick={() => setReviewRating(reviewRating === s ? 0 : s)}
+                    className={`text-xl leading-none transition ${
+                      reviewRating >= s ? "text-[#8b5a2b]" : "text-[#c4b08b]"
+                    }`}
                   >
-                    ★
+                    {reviewRating >= s ? "★" : "☆"}
                   </button>
                 ))}
+                <span className="ml-1 text-[11px] italic text-[#6e5232]">
+                  {reviewRating > 0 ? `${reviewRating} / 5` : "Not rated yet"}
+                </span>
               </div>
               <textarea
                 value={reviewBody}
                 onChange={(e) => setReviewBody(e.target.value)}
-                rows={2}
+                rows={5}
                 placeholder="Write a review..."
-                className="w-full rounded border border-[#8b5a2b]/40 bg-[#f6ebd0]/80 px-2.5 py-1 outline-none"
+                className="w-full rounded border border-[#8b5a2b]/40 bg-[#f6ebd0]/80 px-3 py-2 outline-none"
               />
               <div className="flex items-center justify-between">
-                <label className="flex items-center gap-1 text-[12px]">
+                <label className="flex items-center gap-1.5 text-[12px]">
                   <input
                     type="checkbox"
                     checked={reviewSpoiler}
@@ -1427,49 +1299,76 @@ export function RealOpenBook({
                   />
                   Spoiler
                 </label>
-                <button type="submit" className="im-book-btn !px-3 !py-1 !text-[12px]">
-                  Save
+                <button type="submit" className="im-book-btn !px-3.5 !py-1 !text-[12px]">
+                  Save review
                 </button>
               </div>
             </form>
-            <div className="space-y-2.5 text-[14px]">
-              {record.reviews.map((rev) => {
-                const blurred = rev.spoiler && !revealedIds[rev.id];
-                return (
-                  <div
-                    key={rev.id}
-                    className="rounded border border-[#8b5a2b]/30 bg-[#f6ebd0]/50 p-2.5"
-                  >
-                    <p className="font-semibold">
-                      {rev.author}{" "}
-                      <span className="text-[#8b5a2b]">
-                        {"★".repeat(rev.rating)}
-                      </span>
-                    </p>
-                    <p className={blurred ? "blur-sm select-none" : ""}>
-                      {rev.body}
-                    </p>
-                    {blurred && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setRevealedIds((p) => ({ ...p, [rev.id]: true }))
-                        }
-                        className="im-book-btn mt-1 !px-2 !py-0.5 !text-[11px]"
-                      >
-                        Reveal spoiler
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <div className="mt-auto text-center text-[0.8em]">5</div>
+            <div className="mt-auto text-center text-[0.8em]">7</div>
           </div>
         </div>
 
-        {/* PAGE 6 (RIGHT): COMMUNITY INDEX — 2x2 LARGE TILES (NO BLOGS/SOUNDTRACK) */}
+        {/* PAGE 8 (RIGHT): REVIEWS — READER REVIEWS */}
         <div className="im-page right" data-density="soft">
+          <div
+            onPointerDown={stopFlip}
+            onMouseDown={stopFlip}
+            onTouchStart={stopFlip}
+            onWheel={stopFlip}
+            className="im-page-inner gap-3"
+          >
+            <h2 className="border-b border-[#4a2c18]/40 pb-1.5 text-center text-[1.4em] font-semibold">
+              Reader Reviews
+            </h2>
+            {record.reviews.length === 0 ? (
+              <p className="my-auto text-center text-[13px] italic text-[#5c462f]">
+                No reviews yet. Be the first to write one on the left page.
+              </p>
+            ) : (
+              <div className="space-y-2.5 text-[14px]">
+                {record.reviews.map((rev) => {
+                  const blurred = rev.spoiler && !revealedIds[rev.id];
+                  return (
+                    <div
+                      key={rev.id}
+                      className="rounded border border-[#8b5a2b]/30 bg-[#f6ebd0]/50 p-2.5"
+                    >
+                      <p className="font-semibold">
+                        {rev.author}{" "}
+                        {rev.rating > 0 && (
+                          <span className="text-[#8b5a2b]">
+                            {"★".repeat(rev.rating)}
+                          </span>
+                        )}
+                      </p>
+                      <p className={blurred ? "blur-sm select-none" : ""}>
+                        {rev.body}
+                      </p>
+                      {blurred && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRevealedIds((p) => ({ ...p, [rev.id]: true }))
+                          }
+                          className="im-book-btn mt-1 !px-2 !py-0.5 !text-[11px]"
+                        >
+                          Reveal spoiler
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <div className="mt-auto text-center text-[0.8em]">8</div>
+          </div>
+        </div>
+
+        {/* PAGE 9 (LEFT): COMMUNITY INDEX — 2x2 LARGE TILES (NO BLOGS/SOUNDTRACK) */}
+        <div
+          className={`im-page ${spreadMode ? "left" : "right"}`}
+          data-density="soft"
+        >
           <div
             onPointerDown={stopFlip}
             onMouseDown={stopFlip}
@@ -1501,11 +1400,38 @@ export function RealOpenBook({
                 );
               })}
             </div>
-            <div className="mt-auto text-center text-[0.8em]">6</div>
+            <div className="mt-auto text-center text-[0.8em]">9</div>
           </div>
         </div>
 
-        {/* PAGE 7 (LEFT): DISCUSSION (ONE-COLUMN FEED, COLLAPSIBLE FORM, SAMPLE FALLBACK) */}
+        {/* PAGE 10 (RIGHT): COMMUNITY COMPANION FOLIO */}
+        <div className="im-page right" data-density="soft">
+          <div
+            onPointerDown={stopFlip}
+            onMouseDown={stopFlip}
+            onTouchStart={stopFlip}
+            onWheel={stopFlip}
+            className="im-page-inner items-center justify-center gap-3 text-center"
+          >
+            <p className="font-mono-note text-[10px] uppercase tracking-[0.2em] text-[#7a1f1f]">
+              Reader Circle
+            </p>
+            <h3 className="text-[1.45em] font-semibold text-[#2b1d10]">
+              {book.title}
+            </h3>
+            <p className="max-w-xs text-[13.5px] italic leading-relaxed text-[#5c462f]">
+              Choose a section on the left to open discussions, reading clubs,
+              character files, aesthetic boards, or sealed predictions.
+            </p>
+            <div className="mt-2 rounded border border-[#8b5a2b]/30 bg-[#f6ebd0]/55 px-4 py-2 text-[12px] text-[#4a2c18]">
+              Spoiler Shield:{" "}
+              <strong>{spoilerMode === "all" ? "off" : "on"}</strong>
+            </div>
+            <div className="mt-auto text-center text-[0.8em]">10</div>
+          </div>
+        </div>
+
+        {/* PAGE 11 (LEFT): DISCUSSION (ONE-COLUMN FEED, COLLAPSIBLE FORM, SAMPLE FALLBACK) */}
         <div
           className={`im-page ${spreadMode ? "left" : "right"}`}
           data-density="soft"
@@ -1517,7 +1443,7 @@ export function RealOpenBook({
             onWheel={stopFlip}
             className="im-page-inner gap-3"
           >
-            <CommunitySubNav activePage={6} tabs={TALK_TABS} onJump={flipTo} />
+            <CommunitySubNav activePage={10} tabs={TALK_TABS} onJump={flipTo} />
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[1.45em] font-semibold">Discussion</h2>
               <button
@@ -1682,11 +1608,11 @@ export function RealOpenBook({
                 </button>
               </div>
             )}
-            <div className="mt-auto text-center text-[0.8em]">6</div>
+            <div className="mt-auto text-center text-[0.8em]">11</div>
           </div>
         </div>
 
-        {/* PAGE 8 (RIGHT): CLUBS */}
+        {/* PAGE 12 (RIGHT): CLUBS */}
         <div className="im-page right" data-density="soft">
           <div
             onPointerDown={stopFlip}
@@ -1695,7 +1621,7 @@ export function RealOpenBook({
             onWheel={stopFlip}
             className="im-page-inner gap-3"
           >
-            <CommunitySubNav activePage={7} tabs={TALK_TABS} onJump={flipTo} />
+            <CommunitySubNav activePage={11} tabs={TALK_TABS} onJump={flipTo} />
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[1.45em] font-semibold">Clubs</h2>
               <button
@@ -1757,11 +1683,11 @@ export function RealOpenBook({
                 ))
               )}
             </div>
-            <div className="mt-auto text-center text-[0.8em]">8</div>
+            <div className="mt-auto text-center text-[0.8em]">12</div>
           </div>
         </div>
 
-        {/* PAGE 9 (LEFT): CAST OF CHARACTERS / SELECTED CHARACTER PROFILE */}
+        {/* PAGE 13 (LEFT): CAST OF CHARACTERS / SELECTED CHARACTER PROFILE */}
         <div
           className={`im-page ${spreadMode ? "left" : "right"}`}
           data-density="soft"
@@ -1780,11 +1706,11 @@ export function RealOpenBook({
               onSelect={setSelectedCharacterId}
               onUpdateCharacters={(next) => patch({ characters: next })}
             />
-            <div className="mt-auto text-center text-[0.8em]">9</div>
+            <div className="mt-auto text-center text-[0.8em]">13</div>
           </div>
         </div>
 
-        {/* PAGE 10 (RIGHT): VERDICT & CASE FILE (OR GALLERY RIGHT HALF) */}
+        {/* PAGE 14 (RIGHT): VERDICT & CASE FILE (OR GALLERY RIGHT HALF) */}
         <div className="im-page right" data-density="soft">
           <div
             onPointerDown={stopFlip}
@@ -1801,11 +1727,11 @@ export function RealOpenBook({
               onSelect={setSelectedCharacterId}
               onUpdateCharacters={(next) => patch({ characters: next })}
             />
-            <div className="mt-auto text-center text-[0.8em]">10</div>
+            <div className="mt-auto text-center text-[0.8em]">14</div>
           </div>
         </div>
 
-        {/* PAGE 11 (LEFT): CHARACTER MOOD BOARD */}
+        {/* PAGE 15 (LEFT): CHARACTER MOOD BOARD */}
         <div
           className={`im-page ${spreadMode ? "left" : "right"}`}
           data-density="soft"
@@ -1825,11 +1751,11 @@ export function RealOpenBook({
               }}
               onUpdateCharacters={(next) => patch({ characters: next })}
             />
-            <div className="mt-auto text-center text-[0.8em]">11</div>
+            <div className="mt-auto text-center text-[0.8em]">15</div>
           </div>
         </div>
 
-        {/* PAGE 12 (RIGHT): CHARACTER OPINIONS, THEORIES & LETTERS */}
+        {/* PAGE 16 (RIGHT): CHARACTER OPINIONS, THEORIES & LETTERS */}
         <div className="im-page right" data-density="soft">
           <div
             onPointerDown={stopFlip}
@@ -1846,11 +1772,11 @@ export function RealOpenBook({
               }}
               onUpdateCharacters={(next) => patch({ characters: next })}
             />
-            <div className="mt-auto text-center text-[0.8em]">12</div>
+            <div className="mt-auto text-center text-[0.8em]">16</div>
           </div>
         </div>
 
-        {/* PAGE 13 (LEFT): AESTHETICS (MOOD BOARDS GRID, TAP TO OPEN) */}
+        {/* PAGE 17 (LEFT): AESTHETICS (MOOD BOARDS GRID, TAP TO OPEN) */}
         <div
           className={`im-page ${spreadMode ? "left" : "right"}`}
           data-density="soft"
@@ -1862,7 +1788,7 @@ export function RealOpenBook({
             onWheel={stopFlip}
             className="im-page-inner gap-3"
           >
-            <CommunitySubNav activePage={12} onJump={flipTo} />
+            <CommunitySubNav activePage={16} onJump={flipTo} />
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[1.45em] font-semibold">Aesthetics</h2>
               <button
@@ -2011,11 +1937,11 @@ export function RealOpenBook({
                 )}
               </div>
             )}
-            <div className="mt-auto text-center text-[0.8em]">13</div>
+            <div className="mt-auto text-center text-[0.8em]">17</div>
           </div>
         </div>
 
-        {/* PAGE 14 (RIGHT): TIME CAPSULE */}
+        {/* PAGE 18 (RIGHT): TIME CAPSULE */}
         <div className="im-page right" data-density="soft">
           <div
             onPointerDown={stopFlip}
@@ -2024,7 +1950,7 @@ export function RealOpenBook({
             onWheel={stopFlip}
             className="im-page-inner gap-3"
           >
-            <CommunitySubNav activePage={13} onJump={flipTo} />
+            <CommunitySubNav activePage={17} onJump={flipTo} />
             <h2 className="text-[1.45em] font-semibold">Time Capsule</h2>
             <TimeCapsulePage
               capsules={record.timeCapsules || []}
@@ -2032,7 +1958,7 @@ export function RealOpenBook({
               totalPages={record.progress.totalPages}
               onUpdateCapsules={(next) => patch({ timeCapsules: next })}
             />
-            <div className="mt-auto text-center text-[0.8em]">14</div>
+            <div className="mt-auto text-center text-[0.8em]">18</div>
           </div>
         </div>
       </div>

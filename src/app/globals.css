@@ -458,43 +458,51 @@ body {
   overflow: hidden;
   color: #3b2a18;
   font-family: var(--font-eb-garamond), "EB Garamond", Georgia, serif;
-  background-color: #ead8ae;
-  background-image: linear-gradient(180deg, #f2e4c1 0%, #ead8ae 52%, #dfc690 100%);
+  background-color: #efe0ba;
+  background-image: radial-gradient(rgba(110, 82, 46, 0.045) 0.7px, transparent 0.7px);
+  background-size: 16px 16px;
 }
 
-/* One continuous shared paper look across the spine with NO hard divider */
+/* One even paper texture across both pages with NO horizontal colour band */
 .im-page.left {
+  background-color: #efe0ba;
   background-image:
     linear-gradient(
       90deg,
-      rgba(92, 60, 28, 0.24) 0%,
-      rgba(255, 246, 224, 0.14) 5%,
-      transparent 16%,
-      transparent 82%,
-      rgba(68, 42, 18, 0.16) 94%,
-      rgba(48, 28, 10, 0.34) 100%
+      rgba(92, 60, 28, 0.1) 0%,
+      transparent 6%,
+      transparent 90%,
+      rgba(68, 42, 18, 0.14) 100%
     ),
-    linear-gradient(180deg, #f2e4c1 0%, #ead8ae 52%, #dfc690 100%);
+    radial-gradient(rgba(110, 82, 46, 0.045) 0.7px, transparent 0.7px);
+  background-size: 100% 100%, 16px 16px;
   box-shadow:
-    inset 4px 0 0 #d5be8f,
-    inset 7px 0 0 #c2a773;
+    inset 4px 0 0 #e0cca0,
+    inset 7px 0 0 #d1b988;
 }
 
 .im-page.right {
+  background-color: #efe0ba;
   background-image:
     linear-gradient(
       270deg,
-      rgba(92, 60, 28, 0.24) 0%,
-      rgba(255, 246, 224, 0.14) 5%,
-      transparent 16%,
-      transparent 82%,
-      rgba(68, 42, 18, 0.16) 94%,
-      rgba(48, 28, 10, 0.34) 100%
+      rgba(92, 60, 28, 0.1) 0%,
+      transparent 6%,
+      transparent 90%,
+      rgba(68, 42, 18, 0.14) 100%
     ),
-    linear-gradient(180deg, #f2e4c1 0%, #ead8ae 52%, #dfc690 100%);
+    radial-gradient(rgba(110, 82, 46, 0.045) 0.7px, transparent 0.7px);
+  background-size: 100% 100%, 16px 16px;
   box-shadow:
-    inset -4px 0 0 #d5be8f,
-    inset -7px 0 0 #c2a773;
+    inset -4px 0 0 #e0cca0,
+    inset -7px 0 0 #d1b988;
+}
+
+/* Even paper texture (no horizontal band seam) */
+.im-map-bg {
+  background-color: #efe0ba;
+  background-image: radial-gradient(rgba(110, 82, 46, 0.045) 0.7px, transparent 0.7px);
+  background-size: 16px 16px;
 }
 
 .im-page-inner {
@@ -514,13 +522,13 @@ body {
   display: none;
 }
 
-/* Soft curved center gutter ONLY (replaces hard inner box-shadow seam) */
+/* Very soft centre gutter shadow */
 .im-page.left .im-page-inner {
-  box-shadow: inset -28px 0 36px -26px rgba(64, 38, 12, 0.42);
+  box-shadow: inset -18px 0 28px -24px rgba(64, 38, 12, 0.18);
 }
 
 .im-page.right .im-page-inner {
-  box-shadow: inset 28px 0 36px -26px rgba(64, 38, 12, 0.42);
+  box-shadow: inset 18px 0 28px -24px rgba(64, 38, 12, 0.18);
 }
 
 /* ============================================================
@@ -698,30 +706,6 @@ body {
     animation: none !important;
     opacity: 0.72 !important;
   }
-}
-
-.im-page.left /* Faint vintage engraved map lines behind sepia catalogue text */
-.im-map-bg {
-  background-image:
-    radial-gradient(ellipse at center, rgba(240, 224, 182, 0.88) 35%, rgba(220, 194, 138, 0.9) 82%, rgba(180, 141, 85, 0.94) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cg fill='none' stroke='%23634525' stroke-opacity='0.14' stroke-width='0.9'%3E%3Cpath d='M0 64 Q80 44 160 72 T320 56'/%3E%3Cpath d='M0 140 Q90 165 180 128 T320 152'/%3E%3Cpath d='M0 228 Q70 198 160 236 T320 210'/%3E%3Ccircle cx='160' cy='160' r='96' stroke-dasharray='3 4'/%3E%3Cpath d='M160 32 L160 288 M32 160 L288 160' stroke-opacity='0.09'/%3E%3Cpath d='M48 272 C108 212 142 204 202 152 S266 86 290 44' stroke-width='1.2' stroke-dasharray='5 4'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 100% 100%, 320px 320px;
-}
-
-.im-page-inner {
-  box-shadow: inset -38px 0 45px -30px rgba(70, 40, 10, 0.6);
-}
-
-.im-page.right /* Faint vintage engraved map lines behind sepia catalogue text */
-.im-map-bg {
-  background-image:
-    radial-gradient(ellipse at center, rgba(240, 224, 182, 0.88) 35%, rgba(220, 194, 138, 0.9) 82%, rgba(180, 141, 85, 0.94) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cg fill='none' stroke='%23634525' stroke-opacity='0.14' stroke-width='0.9'%3E%3Cpath d='M0 64 Q80 44 160 72 T320 56'/%3E%3Cpath d='M0 140 Q90 165 180 128 T320 152'/%3E%3Cpath d='M0 228 Q70 198 160 236 T320 210'/%3E%3Ccircle cx='160' cy='160' r='96' stroke-dasharray='3 4'/%3E%3Cpath d='M160 32 L160 288 M32 160 L288 160' stroke-opacity='0.09'/%3E%3Cpath d='M48 272 C108 212 142 204 202 152 S266 86 290 44' stroke-width='1.2' stroke-dasharray='5 4'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 100% 100%, 320px 320px;
-}
-
-.im-page-inner {
-  box-shadow: inset 38px 0 45px -30px rgba(70, 40, 10, 0.6);
 }
 
 .im-book-btn {
