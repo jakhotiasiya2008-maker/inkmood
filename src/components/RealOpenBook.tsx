@@ -236,6 +236,12 @@ export function RealOpenBook({
   >("notes");
   const [magnifierOpen, setMagnifierOpen] = useState(false);
   const [zoomPct, setZoomPct] = useState(100);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const panStartRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+  const [lensActive, setLensActive] = useState(false);
+  const [lensPos, setLensPos] = useState({ x: 0, y: 0 });
+  const mapImgRef = useRef<HTMLImageElement>(null);
 
   // Lock background page scroll while book is open full-screen
   useEffect(() => {
@@ -357,13 +363,41 @@ export function RealOpenBook({
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "Escape") {
+        if (lensActive) {
+          e.preventDefault();
+          setLensActive(false);
+          return;
+        }
+        onClose();
+        return;
+      }
+      if (e.key === "+" || e.key === "=") {
+        e.preventDefault();
+        setZoomPct((z) => Math.min(160, z + 10));
+        return;
+      }
+      if (e.key === "-" || e.key === "_") {
+        e.preventDefault();
+        setZoomPct((z) => {
+          const next = Math.max(60, z - 10);
+          if (next <= 100) setPan({ x: 0, y: 0 });
+          return next;
+        });
+        return;
+      }
+      if (e.key === "0") {
+        e.preventDefault();
+        setZoomPct(100);
+        setPan({ x: 0, y: 0 });
+        return;
+      }
       if (e.key === "ArrowRight") flipNext();
       if (e.key === "ArrowLeft") flipPrev();
-      if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, lensActive]);
 
   const toggleFullscreen = () => {
     if (document.fullscreenElement) {
@@ -709,51 +743,182 @@ export function RealOpenBook({
         </div>
       </div>
 
-      {/* Magnifying Glass Zoom Controls (60% to full screen, reflows text) */}
+      {/* Magnifier Controls: -, +, Reset, Magnifying glass */}
       {magnifierOpen && (
         <div
           onPointerDown={stopFlip}
           onMouseDown={stopFlip}
           onTouchStart={stopFlip}
-          className="fixed right-3 top-12 z-[190] flex items-center gap-1.5 rounded border border-[#a57c46] bg-[#3b2415] px-2.5 py-1.5 text-xs text-[#f3e4bd] shadow-xl"
+          className="fixed right-3 top-12 z-[210] flex flex-wrap items-center gap-1.5 rounded border border-[#a57c46] bg-[#3b2415] px-2.5 py-1.5 text-xs text-[#f3e4bd] shadow-xl"
+          role="toolbar"
+          aria-label="Magnifier controls"
         >
           <button
             type="button"
-            onClick={() => setZoomPct((z) => Math.max(60, z - 10))}
-            aria-label="Smaller text"
-            className="im-book-btn !px-2 !py-0.5 !text-xs"
+            onClick={() =>
+              setZoomPct((z) => {
+                const next = Math.max(60, z - 10);
+                if (next <= 100) setPan({ x: 0, y: 0 });
+                return next;
+              })
+            }
+            aria-label="Zoom out"
+            className="im-book-btn !px-2.5 !py-0.5 !text-xs"
           >
             −
           </button>
-          <span className="min-w-[38px] text-center font-mono-note text-[11px]">
+          <span className="min-w-[40px] text-center font-mono-note text-[11px]">
             {zoomPct}%
           </span>
           <button
             type="button"
-            onClick={() => setZoomPct((z) => Math.min(100, z + 10))}
-            aria-label="Larger text"
-            className="im-book-btn !px-2 !py-0.5 !text-xs"
+            onClick={() => setZoomPct((z) => Math.min(160, z + 10))}
+            aria-label="Zoom in"
+            className="im-book-btn !px-2.5 !py-0.5 !text-xs"
           >
             +
           </button>
           <button
             type="button"
-            onClick={toggleFullscreen}
-            className="im-book-btn !px-2 !py-0.5 !text-[11px]"
+            onClick={() => {
+              setZoomPct(100);
+              setPan({ x: 0, y: 0 });
+              setLensActive(false);
+            }}
+            className="im-book-btn !px-2.5 !py-0.5 !text-[11px]"
           >
-            {isFullscreen ? "Exit full" : "Full screen"}
+            Reset
+          </button>
+          <button
+            type="button"
+            onClick={() => setLensActive((v) => !v)}
+            aria-pressed={lensActive}
+            className="im-book-btn !px-2.5 !py-0.5 !text-[11px]"
+            style={{
+              background: lensActive ? "#6b2d38" : "#4a2c18",
+            }}
+          >
+            Magnifying glass
           </button>
         </div>
       )}
 
-      {/* Exact StPageFlip Stage from inkmood-page-flip.html */}
+      {/* Zoomable & Pannable Book Wrapper (real transform scale so book, text & map resize sharply!) */}
       <div
-        ref={stageRef}
-        className="h-full w-full"
+        className="relative h-full w-full overflow-hidden"
         style={{
-          fontSize: `${zoomPct}%`,
+          cursor: lensActive
+            ? "none"
+            : zoomPct > 100
+            ? isPanning
+              ? "grabbing"
+              : "grab"
+            : "default",
+        }}
+        onPointerMove={(e) => {
+          if (lensActive) {
+            setLensPos({ x: e.clientX, y: e.clientY });
+          }
+          if (isPanning && panStartRef.current) {
+            e.stopPropagation();
+            const dx = e.clientX - panStartRef.current.x;
+            const dy = e.clientY - panStartRef.current.y;
+            setPan({
+              x: panStartRef.current.ox + dx,
+              y: panStartRef.current.oy + dy,
+            });
+          }
+        }}
+        onPointerDownCapture={(e) => {
+          if (lensActive) {
+            e.stopPropagation();
+            setLensPos({ x: e.clientX, y: e.clientY });
+            return;
+          }
+          if (zoomPct > 100 && !(e.target as HTMLElement).closest("button,a,input,textarea")) {
+            e.stopPropagation();
+            setIsPanning(true);
+            panStartRef.current = {
+              x: e.clientX,
+              y: e.clientY,
+              ox: pan.x,
+              oy: pan.y,
+            };
+          }
+        }}
+        onPointerUp={() => {
+          setIsPanning(false);
+          panStartRef.current = null;
+        }}
+        onPointerCancel={() => {
+          setIsPanning(false);
+          panStartRef.current = null;
         }}
       >
+        {/* Full-spread uncropped Harry Potter Overview Map (Spread 1, p. 3-4) */}
+        {journeyOverview && (currentPage === 2 || currentPage === 3) && (
+          <div
+            onPointerDown={(e) => {
+              if (!lensActive && zoomPct <= 100) e.stopPropagation();
+            }}
+            onTouchStart={(e) => {
+              if (!lensActive && zoomPct <= 100) e.stopPropagation();
+            }}
+            onWheel={stopFlip}
+            className="pointer-events-auto fixed inset-x-0 bottom-[58px] top-[52px] z-[170] flex items-center justify-center overflow-auto bg-[#f6ecd2] px-2 py-2"
+            style={{
+              touchAction: "pan-x pan-y pinch-zoom",
+            }}
+          >
+            <div
+              className="flex h-full w-full items-center justify-center"
+              style={{
+                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoomPct / 100})`,
+                transformOrigin: "center center",
+              }}
+            >
+              <img
+                ref={mapImgRef}
+                src="/maps/hp-overview-map.png"
+                alt="Illustrated map of Hogwarts Castle, The Great Library, Stone Bridge, Boathouse, Hagrid's Hut, The Owlery, and the side panel describing Harry Potter, Hermione Granger, and Ron Weasley"
+                draggable={false}
+                className="max-h-full max-w-full object-contain select-none"
+              />
+            </div>
+
+            {/* Screen-reader text version of the right-hand side panel */}
+            <div className="sr-only">
+              <h2>Harry Potter and the Philosopher&apos;s Stone</h2>
+              <h3>The story</h3>
+              <p>
+                An overlooked boy learns he is a wizard and leaves for a school of magic, where he finds friends, lessons, and a mystery hidden inside the castle.
+              </p>
+              <h3>Platform 9 3/4</h3>
+              <p>
+                At King&apos;s Cross station in London, a hidden platform is where the school train waits.
+              </p>
+              <h3>Hogwarts</h3>
+              <p>
+                A castle school with four houses: Gryffindor, Hufflepuff, Ravenclaw and Slytherin.
+              </p>
+              <h3>The three friends</h3>
+              <ul>
+                <li>Harry Potter: Raised by his aunt and uncle. Brave, curious, loyal.</li>
+                <li>Hermione Granger: Born to non-magical parents. Clever, hard-working, loves books.</li>
+                <li>Ron Weasley: From a big wizarding family. Funny, loyal, good at chess.</li>
+              </ul>
+            </div>
+          </div>
+        )}
+
+        {/* Exact StPageFlip Stage from inkmood-page-flip.html */}
+        <div
+          ref={stageRef}
+          className="h-full w-full origin-center transition-transform duration-150"
+          style={{
+            transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoomPct / 100})`,
+          }}
+        >
         {/* PAGE 1: COVER */}
         <div
           className={`im-page ${spreadMode ? "left" : "right"}`}
@@ -1898,6 +2063,59 @@ export function RealOpenBook({
           </div>
         </div>
       </div>
+      </div>
+
+      {/* Round Magnifying Glass Lens (follows mouse/finger, >= 2.2x zoom, Escape closes) */}
+      {lensActive && (() => {
+        const lensSize = 200;
+        const mag = 2.4;
+        const imgEl = mapImgRef.current;
+        const imgRect = imgEl?.getBoundingClientRect();
+        const overMap = Boolean(
+          journeyOverview &&
+            (currentPage === 2 || currentPage === 3) &&
+            imgRect &&
+            imgRect.width > 0
+        );
+        const bgStyle: React.CSSProperties =
+          overMap && imgRect
+            ? {
+                backgroundImage: "url(/maps/hp-overview-map.png)",
+                backgroundRepeat: "no-repeat",
+                backgroundSize: `${imgRect.width * mag}px ${imgRect.height * mag}px`,
+                backgroundPosition: `${-(lensPos.x - imgRect.left) * mag + lensSize / 2}px ${-(lensPos.y - imgRect.top) * mag + lensSize / 2}px`,
+                backgroundColor: "#f6ecd2",
+              }
+            : {
+                background: "rgba(246, 236, 210, 0.28)",
+                backdropFilter: "contrast(1.06) brightness(1.04)",
+              };
+        return (
+          <div
+            aria-label="Magnifying glass lens (press Escape to close)"
+            style={{
+              position: "fixed",
+              left: `${lensPos.x - lensSize / 2}px`,
+              top: `${lensPos.y - lensSize / 2}px`,
+              width: `${lensSize}px`,
+              height: `${lensSize}px`,
+              borderRadius: "9999px",
+              pointerEvents: "none",
+              zIndex: 220,
+              border: "4px solid #8e6930",
+              boxShadow:
+                "0 14px 36px rgba(0,0,0,0.55), inset 0 0 18px rgba(42,22,8,0.28)",
+              ...bgStyle,
+            }}
+          >
+            {!overMap && (
+              <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded bg-[#3b2415]/90 px-2 py-0.5 font-mono-note text-[10px] text-[#f3e4bd]">
+                {Math.round(zoomPct * mag)}%
+              </span>
+            )}
+          </div>
+        );
+      })()}
 
       {/* First-open Spoiler Shield Prompt (change anytime via top pill) */}
       {showSpoilerPrompt && (
