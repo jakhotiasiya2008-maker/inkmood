@@ -45,6 +45,7 @@ import {
 } from "./CastSpread";
 import { TimeCapsulePage } from "./TimeCapsulePage";
 import { getBookJourneyOverview } from "@/data/overviews";
+import { HpTrunkOverview } from "./HpTrunkOverview";
 import {
   JourneyStoryPage,
 } from "./JourneyMapOverview";
@@ -874,60 +875,13 @@ export function RealOpenBook({
           panStartRef.current = null;
         }}
       >
-        {/* Full-spread uncropped Harry Potter Overview Map (Spread 1, p. 3-4) */}
+        {/* Calm single-spread Harry Potter Trunk Overview (p. 3-4) */}
         {journeyOverview && (currentPage === 2 || currentPage === 3) && (
-          <div
-            onPointerDown={(e) => {
-              if (!lensActive && zoomPct <= 100) e.stopPropagation();
-            }}
-            onTouchStart={(e) => {
-              if (!lensActive && zoomPct <= 100) e.stopPropagation();
-            }}
-            onWheel={stopFlip}
-            className="pointer-events-auto fixed inset-x-0 bottom-[58px] top-[52px] z-[170] flex items-center justify-center overflow-auto bg-[#f6ecd2] px-2 py-2"
-            style={{
-              touchAction: "pan-x pan-y pinch-zoom",
-            }}
-          >
-            <div
-              className="flex h-full w-full items-center justify-center"
-              style={{
-                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoomPct / 100})`,
-                transformOrigin: "center center",
-              }}
-            >
-              <img
-                ref={mapImgRef}
-                src="/maps/hp-overview-map.png"
-                alt="Illustrated map of Hogwarts Castle, The Great Library, Stone Bridge, Boathouse, Hagrid's Hut, The Owlery, and the side panel describing Harry Potter, Hermione Granger, and Ron Weasley"
-                draggable={false}
-                className="max-h-full max-w-full object-contain select-none"
-              />
-            </div>
-
-            {/* Screen-reader text version of the right-hand side panel */}
-            <div className="sr-only">
-              <h2>Harry Potter and the Philosopher&apos;s Stone</h2>
-              <h3>The story</h3>
-              <p>
-                An overlooked boy learns he is a wizard and leaves for a school of magic, where he finds friends, lessons, and a mystery hidden inside the castle.
-              </p>
-              <h3>Platform 9 3/4</h3>
-              <p>
-                At King&apos;s Cross station in London, a hidden platform is where the school train waits.
-              </p>
-              <h3>Hogwarts</h3>
-              <p>
-                A castle school with four houses: Gryffindor, Hufflepuff, Ravenclaw and Slytherin.
-              </p>
-              <h3>The three friends</h3>
-              <ul>
-                <li>Harry Potter: Raised by his aunt and uncle. Brave, curious, loyal.</li>
-                <li>Hermione Granger: Born to non-magical parents. Clever, hard-working, loves books.</li>
-                <li>Ron Weasley: From a big wizarding family. Funny, loyal, good at chess.</li>
-              </ul>
-            </div>
-          </div>
+          <HpTrunkOverview
+            zoomPct={zoomPct}
+            stopFlip={stopFlip}
+            onJoinTalk={() => flipTo(10 + hpOffset)}
+          />
         )}
 
         {/* Exact StPageFlip Stage from inkmood-page-flip.html */}
