@@ -31,6 +31,66 @@ const TABS = [
   { page: 4, label: "Community" },
 ] as const;
 
+const SAMPLE_REVIEWS: BookReview[] = [
+  {
+    id: "sample-rev-1",
+    author: "Clara M.",
+    rating: 5,
+    body: "Stayed up way past midnight with a cup of tea. It feels like sitting inside a warm, slightly secret world.",
+    spoiler: false,
+    isSample: true,
+    createdAt: "2026-01-01T00:00:00.000Z",
+  },
+  {
+    id: "sample-rev-2",
+    author: "Julian R.",
+    rating: 4,
+    body: "Quietly funny and surprisingly tender. I kept pausing just to reread certain sentences twice.",
+    spoiler: false,
+    isSample: true,
+    createdAt: "2026-01-02T00:00:00.000Z",
+  },
+];
+
+const SAMPLE_SLIPS: PageNote[] = [
+  {
+    id: "sample-pn-1",
+    pageNumber: 1,
+    feeling: "I smiled",
+    note: "Take a breath and enjoy the very first chapter — it sets the mood so beautifully.",
+    author: "Maya",
+    meTooCount: 3,
+    meTooByMe: false,
+    replies: [],
+    isSample: true,
+    createdAt: "2026-01-01T00:00:00.000Z",
+  },
+  {
+    id: "sample-pn-2",
+    pageNumber: 100,
+    feeling: "I cried",
+    note: "This is the moment I stopped reading and just stared at the ceiling for five minutes.",
+    author: "Owen",
+    meTooCount: 5,
+    meTooByMe: false,
+    replies: [],
+    isSample: true,
+    createdAt: "2026-01-02T00:00:00.000Z",
+  },
+  {
+    id: "sample-pn-3",
+    pageNumber: 184,
+    feeling: "Changed me",
+    note: "I'm still thinking about the quiet promise on this page days after finishing.",
+    author: "Nora",
+    meTooCount: 2,
+    meTooByMe: false,
+    replies: [],
+    isSample: true,
+    createdAt: "2026-01-03T00:00:00.000Z",
+  },
+];
+
 export function MinimalOpenBook({
   book,
   store,
@@ -51,7 +111,6 @@ export function MinimalOpenBook({
   const [workDescription, setWorkDescription] = useState<string | null>(null);
   const [descExpanded, setDescExpanded] = useState(false);
 
-  // Page input state
   const record = getBookRecord(store, book);
   const [pageDraft, setPageDraft] = useState<string>(
     record.progress.currentPage > 0 ? String(record.progress.currentPage) : ""
@@ -74,6 +133,7 @@ export function MinimalOpenBook({
   const [noteBody, setNoteBody] = useState("");
   const [openReplyId, setOpenReplyId] = useState<string | null>(null);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [unfoldedSampleIds, setUnfoldedSampleIds] = useState<Record<string, boolean>>({});
 
   const patch = (next: Partial<BookRecord>) =>
     onUpdateRecord(book.open_library_key, next);
@@ -116,7 +176,7 @@ export function MinimalOpenBook({
     };
   }, [book.open_library_key, book.metadata?.description]);
 
-  // Keep pageDraft synced when switching books
+  // Keep drafts synced when switching books
   useEffect(() => {
     setPageDraft(
       record.progress.currentPage > 0 ? String(record.progress.currentPage) : ""
@@ -173,7 +233,7 @@ export function MinimalOpenBook({
       usePortrait: true,
       showCover: false,
       drawShadow: true,
-      maxShadowOpacity: 0.35,
+      maxShadowOpacity: 0.45,
       flippingTime: reducedMotion ? 1 : 950,
       mobileScrollSupport: false,
       startPage: Math.min(currentRef.current, leaves.length - 1),
@@ -227,11 +287,7 @@ export function MinimalOpenBook({
 
   const flipNext = () => flipRef.current?.flipNext("bottom");
   const flipPrev = () => flipRef.current?.flipPrev("bottom");
-  const flipTo = (idx: number) => {
-    const pf = flipRef.current;
-    if (!pf) return;
-    pf.flip(idx, "bottom");
-  };
+  const flipTo = (idx: number) => flipRef.current?.flip(idx, "bottom");
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -266,11 +322,14 @@ export function MinimalOpenBook({
     };
   }, [record.reviews]);
 
-  // Page notes sorted strictly in page order
+  const showingSampleReviews = record.reviews.length === 0;
+  const displayedReviews = showingSampleReviews ? SAMPLE_REVIEWS : record.reviews;
+
+  const showingSampleSlips = (record.pageNotes || []).length === 0;
   const sortedNotes = useMemo(() => {
-    const list = record.pageNotes || [];
+    const list = showingSampleSlips ? SAMPLE_SLIPS : record.pageNotes || [];
     return [...list].sort((a, b) => a.pageNumber - b.pageNumber);
-  }, [record.pageNotes]);
+  }, [record.pageNotes, showingSampleSlips]);
 
   const handleSaveCurrentPage = (raw: string) => {
     setPageDraft(raw);
@@ -278,7 +337,6 @@ export function MinimalOpenBook({
     const prevPage = record.progress.currentPage || 0;
     const total = record.progress.totalPages || book.total_pages || 0;
 
-    // Check if any page notes were just unlocked
     const newlyUnlocked = (record.pageNotes || []).filter(
       (n) => n.pageNumber > prevPage && n.pageNumber <= parsed
     );
@@ -347,6 +405,7 @@ export function MinimalOpenBook({
   };
 
   const handleMeToo = (noteId: string) => {
+    if (showingSampleSlips) return;
     patch({
       pageNotes: (record.pageNotes || []).map((n) => {
         if (n.id !== noteId) return n;
@@ -362,7 +421,7 @@ export function MinimalOpenBook({
 
   const handleAddReply = (noteId: string) => {
     const body = (replyDrafts[noteId] || "").trim();
-    if (!body) return;
+    if (!body || showingSampleSlips) return;
     const reply: PageNoteReply = {
       id: `pnr-${Date.now()}`,
       author: "You",
@@ -378,30 +437,26 @@ export function MinimalOpenBook({
     setOpenReplyId(null);
   };
 
-  const activeTabPage =
-    currentPage >= 4 ? 4 : currentPage >= 2 ? 2 : 0;
+  const activeTabPage = currentPage >= 4 ? 4 : currentPage >= 2 ? 2 : 0;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`Open book: ${book.title}`}
-      className="fixed inset-0 z-[150] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#2b2019]"
+      className="fixed inset-0 z-[150] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#24160e] px-1.5 pb-1.5 pt-1 sm:px-4 sm:pb-3 sm:pt-2"
       style={{
         fontFamily: 'var(--font-eb-garamond), "EB Garamond", Georgia, serif',
       }}
     >
-      {/* Minimal Top Bar: 3 Tabs + Close (always fits on 390px phone!) */}
+      {/* Top Bar: 3 Brown Bookmark Tabs (Burgundy Active) + Close */}
       <header
         onPointerDown={stopFlip}
         onMouseDown={stopFlip}
         onTouchStart={stopFlip}
-        className="z-[180] flex shrink-0 items-center justify-between gap-2 bg-[#2b2019] px-3 py-2.5 sm:px-6"
+        className="z-[180] flex shrink-0 items-center justify-between gap-2 pb-1.5 pt-1 sm:px-1"
       >
-        <nav
-          aria-label="Book chapters"
-          className="flex items-center gap-3 sm:gap-5"
-        >
+        <nav aria-label="Book chapters" className="flex items-center gap-1.5 sm:gap-2">
           {TABS.map((t) => {
             const active = activeTabPage === t.page;
             return (
@@ -410,10 +465,8 @@ export function MinimalOpenBook({
                 type="button"
                 onClick={() => flipTo(t.page)}
                 aria-current={active ? "page" : undefined}
-                className={`border-b pb-0.5 text-[14px] tracking-[0.02em] transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2e6cc] sm:text-[15px] ${
-                  active
-                    ? "border-[#722229] font-semibold text-[#f8f1e4]"
-                    : "border-transparent text-[#d5c5ab] hover:text-[#f8f1e4]"
+                className={`mb-btn !px-3 !py-1 !text-[14px] sm:!px-4 sm:!text-[15px] ${
+                  active ? "mb-btn-active" : ""
                 }`}
               >
                 {t.label}
@@ -425,7 +478,7 @@ export function MinimalOpenBook({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-sm px-2.5 py-1 text-[13px] text-[#e6dac6] transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-[#f2e6cc]"
+          className="mb-btn !px-3 !py-1 !text-[14px] sm:!text-[15px]"
         >
           Close
         </button>
@@ -435,414 +488,403 @@ export function MinimalOpenBook({
       {unlockedToast && (
         <div
           role="status"
-          className="fixed left-1/2 top-12 z-[200] -translate-x-1/2 rounded-full border border-[#722229]/30 bg-[#f7efe0] px-4 py-1.5 text-[13px] italic text-[#241b13] shadow-sm"
+          className="fixed left-1/2 top-14 z-[200] -translate-x-1/2 rounded-full border border-[#a57c46] bg-[#3b2415] px-4 py-1.5 text-[15px] italic text-[#f6e8c8] shadow-lg"
         >
           {unlockedToast}
         </div>
       )}
 
-      {/* StPageFlip Stage */}
-      <div
-        ref={stageRef}
-        className="min-h-0 w-full flex-1 overflow-hidden"
-      >
-        {/* PAGE 1 (LEFT): OVERVIEW — COVER, TITLE, AUTHOR */}
-        <section
-          className={`mb-page ${spreadMode ? "left" : "right"}`}
-          data-density="soft"
-        >
-          <div
-            onPointerDown={stopFlip}
-            onPointerUp={stopFlip}
-            onMouseDown={stopFlip}
-            onMouseUp={stopFlip}
-            onClick={stopFlip}
-            onTouchStart={stopFlip}
-            onWheel={stopFlip}
-            className="mb-page-inner items-center justify-center text-center"
+      {/* Book Rim Frame around both pages */}
+      <div className="mb-rim flex min-h-0 w-full flex-1 overflow-hidden">
+        <div ref={stageRef} className="h-full w-full overflow-hidden">
+          {/* PAGE 1 (LEFT): OVERVIEW — LARGE FRAMED COVER WITH SOFT SHADOW */}
+          <section
+            className={`mb-page ${spreadMode ? "left" : "right"}`}
+            data-density="soft"
           >
-            <div className="mb-7 overflow-hidden shadow-[0_18px_36px_-18px_rgba(36,27,19,0.5)]">
-              <BookCover
-                title={book.title}
-                author={book.author}
-                src={book.cover_url}
-                className="aspect-[2/3] h-auto w-[180px] rounded-none sm:w-[225px]"
-              />
+            <div
+              onPointerDown={stopFlip}
+              onPointerUp={stopFlip}
+              onMouseDown={stopFlip}
+              onMouseUp={stopFlip}
+              onClick={stopFlip}
+              onTouchStart={stopFlip}
+              onWheel={stopFlip}
+              className="mb-page-inner items-center justify-center text-center"
+            >
+              <div className="my-auto flex flex-col items-center justify-center gap-5">
+                <div className="rounded-[2px] border-[5px] border-double border-[#6e4724] bg-[#f8edd0] p-2.5 shadow-[0_20px_40px_-14px_rgba(38,20,6,0.58)]">
+                  <BookCover
+                    title={book.title}
+                    author={book.author}
+                    src={book.cover_url}
+                    className="aspect-[2/3] h-auto w-[195px] rounded-none sm:w-[245px]"
+                  />
+                </div>
+                <p className="text-[17px] italic text-[#4c3420]">
+                  {book.author}
+                </p>
+              </div>
+              <p className="pt-2 text-[14px] text-[#5e442c]">1</p>
             </div>
-            <h1 className="max-w-sm text-[1.65em] font-medium leading-[1.2] text-[#241b13]">
-              {book.title}
-            </h1>
-            <p className="mt-2 text-[0.95em] italic text-[#5e4c3a]">
-              {book.author}
-            </p>
-            <p className="mt-auto pt-6 text-[0.75em] text-[#7a6855]">1</p>
-          </div>
-        </section>
+          </section>
 
-        {/* PAGE 2 (RIGHT): OVERVIEW — DESCRIPTION, STATUS, "I'M ON PAGE __" */}
-        <section className="mb-page right" data-density="soft">
-          <div
-            onPointerDown={stopFlip}
-            onPointerUp={stopFlip}
-            onMouseDown={stopFlip}
-            onMouseUp={stopFlip}
-            onClick={stopFlip}
-            onTouchStart={stopFlip}
-            onWheel={stopFlip}
-            className="mb-page-inner justify-center"
-          >
-            <div className="mx-auto w-full max-w-md space-y-8">
-              <h2 className="text-[1.45em] font-medium text-[#241b13]">
-                Overview
-              </h2>
+          {/* PAGE 2 (RIGHT): OVERVIEW — TITLE, DESCRIPTION, STATUS, "I'M ON PAGE" */}
+          <section className="mb-page right" data-density="soft">
+            <div
+              onPointerDown={stopFlip}
+              onPointerUp={stopFlip}
+              onMouseDown={stopFlip}
+              onMouseUp={stopFlip}
+              onClick={stopFlip}
+              onTouchStart={stopFlip}
+              onWheel={stopFlip}
+              className="mb-page-inner justify-center"
+            >
+              <div className="mx-auto my-auto w-full max-w-md space-y-6">
+                <h1 className="border-b border-[#6e4724]/35 pb-2 text-[1.65em] font-semibold leading-[1.18] text-[#23170d]">
+                  {book.title}
+                </h1>
 
-              {effectiveDescription && (
-                <div className="space-y-2 text-[0.94em] leading-[1.65] text-[#2f241a]">
-                  <p className={descExpanded ? "" : "line-clamp-6"}>
-                    {effectiveDescription}
+                {effectiveDescription && (
+                  <div className="space-y-2 text-[17.5px] leading-[1.6] text-[#281b10]">
+                    <p className={descExpanded ? "" : "line-clamp-5"}>
+                      {effectiveDescription}
+                    </p>
+                    {effectiveDescription.length > 230 && (
+                      <button
+                        type="button"
+                        onClick={() => setDescExpanded((v) => !v)}
+                        className="text-[16px] font-semibold text-[#6b2d38] underline underline-offset-4 hover:opacity-80"
+                      >
+                        {descExpanded ? "Read less" : "Read more"}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <div className="space-y-2.5">
+                  <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-[#5b3d24]">
+                    Reading status
                   </p>
-                  {effectiveDescription.length > 260 && (
-                    <button
-                      type="button"
-                      onClick={() => setDescExpanded((v) => !v)}
-                      className="text-[0.82em] text-[#722229] underline underline-offset-4 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#722229]"
-                    >
-                      {descExpanded ? "Read less" : "Read more"}
-                    </button>
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      [
+                        ["want_to_read", "Want to read"],
+                        ["reading", "Reading"],
+                        ["finished", "Finished"],
+                      ] as Array<[ReadingShelfStatus, string]>
+                    ).map(([val, label]) => {
+                      const active = record.status === val;
+                      return (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => patch({ status: val })}
+                          aria-pressed={active}
+                          className={`mb-btn !px-3.5 !py-1.5 !text-[15.5px] ${
+                            active ? "mb-btn-active" : ""
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-baseline gap-2.5 border-t border-[#6e4724]/25 pt-4 text-[18px] text-[#23170d]">
+                  <label htmlFor="mb-current-page" className="font-medium text-[#3b2615]">
+                    I&apos;m on page
+                  </label>
+                  <input
+                    id="mb-current-page"
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    value={pageDraft}
+                    onChange={(e) => handleSaveCurrentPage(e.target.value)}
+                    placeholder="__"
+                    className="w-20 border-b-2 border-[#6e4724]/55 bg-transparent px-1 pb-0.5 text-center text-[19px] font-semibold text-[#23170d] outline-none placeholder:text-[#7c5f42] focus:border-[#6b2d38]"
+                  />
+                  {record.progress.totalPages > 0 && (
+                    <span className="text-[16px] italic text-[#5e442c]">
+                      of {record.progress.totalPages}
+                    </span>
                   )}
                 </div>
-              )}
-
-              <div className="space-y-2.5 border-t border-[#241b13]/12 pt-6">
-                <p className="text-[0.72em] uppercase tracking-[0.14em] text-[#6d5b49]">
-                  Status
-                </p>
-                <div className="flex flex-wrap gap-5">
-                  {(
-                    [
-                      ["want_to_read", "Want to read"],
-                      ["reading", "Reading"],
-                      ["finished", "Finished"],
-                    ] as Array<[ReadingShelfStatus, string]>
-                  ).map(([val, label]) => {
-                    const active = record.status === val;
-                    return (
-                      <button
-                        key={val}
-                        type="button"
-                        onClick={() => patch({ status: val })}
-                        aria-pressed={active}
-                        className={`border-b pb-0.5 text-[0.9em] transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#722229] ${
-                          active
-                            ? "border-[#722229] font-semibold text-[#722229]"
-                            : "border-transparent text-[#5e4c3a] hover:text-[#241b13]"
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
-
-              <div className="flex items-baseline gap-2.5 border-t border-[#241b13]/12 pt-6 text-[0.95em] text-[#241b13]">
-                <label htmlFor="mb-current-page" className="text-[#5e4c3a]">
-                  I&apos;m on page
-                </label>
-                <input
-                  id="mb-current-page"
-                  type="number"
-                  min={0}
-                  inputMode="numeric"
-                  value={pageDraft}
-                  onChange={(e) => handleSaveCurrentPage(e.target.value)}
-                  placeholder="__"
-                  className="w-16 border-b border-[#241b13]/40 bg-transparent px-1 pb-0.5 text-center text-[#241b13] outline-none placeholder:text-[#8a7763] focus:border-[#722229]"
-                />
-                {record.progress.totalPages > 0 && (
-                  <span className="text-[0.82em] italic text-[#7a6855]">
-                    of {record.progress.totalPages}
-                  </span>
-                )}
-              </div>
+              <p className="pt-2 text-center text-[14px] text-[#5e442c]">2</p>
             </div>
-            <p className="mt-auto pt-6 text-center text-[0.75em] text-[#7a6855]">2</p>
-          </div>
-        </section>
+          </section>
 
-        {/* PAGE 3 (LEFT): REVIEWS — AVERAGE, ONE "WRITE A REVIEW" BUTTON, COLLAPSIBLE FORM */}
-        <section
-          className={`mb-page ${spreadMode ? "left" : "right"}`}
-          data-density="soft"
-        >
-          <div
-            onPointerDown={stopFlip}
-            onPointerUp={stopFlip}
-            onMouseDown={stopFlip}
-            onMouseUp={stopFlip}
-            onClick={stopFlip}
-            onTouchStart={stopFlip}
-            onWheel={stopFlip}
-            className="mb-page-inner"
+          {/* PAGE 3 (LEFT): REVIEWS — LARGE EMPTY STARS & "HOW DID IT MAKE YOU FEEL?" */}
+          <section
+            className={`mb-page ${spreadMode ? "left" : "right"}`}
+            data-density="soft"
           >
-            <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 pt-4">
-              <div className="space-y-1.5">
-                <h2 className="text-[1.45em] font-medium text-[#241b13]">
-                  Reviews
+            <div
+              onPointerDown={stopFlip}
+              onPointerUp={stopFlip}
+              onMouseDown={stopFlip}
+              onMouseUp={stopFlip}
+              onClick={stopFlip}
+              onTouchStart={stopFlip}
+              onWheel={stopFlip}
+              className="mb-page-inner items-center justify-center text-center"
+            >
+              <div className="mx-auto my-auto flex w-full max-w-md flex-col items-center gap-5">
+                <h2 className="text-[1.5em] font-semibold text-[#23170d]">
+                  How did it make you feel?
                 </h2>
+
+                {/* Large interactive empty stars */}
+                <div className="flex items-center justify-center gap-2.5">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-label={`Rate ${s} star${s === 1 ? "" : "s"}`}
+                      aria-pressed={reviewRating >= s}
+                      onClick={() => {
+                        setReviewRating(reviewRating === s ? 0 : s);
+                        setShowReviewForm(true);
+                      }}
+                      className={`text-[44px] leading-none transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-[#6b2d38] sm:text-[50px] ${
+                        reviewRating >= s
+                          ? "text-[#6b2d38]"
+                          : "text-[#8e6d47]/55 hover:text-[#6b2d38]"
+                      }`}
+                    >
+                      {reviewRating >= s ? "★" : "☆"}
+                    </button>
+                  ))}
+                </div>
+
                 {avgRating !== null ? (
-                  <p className="text-[0.92em] text-[#5e4c3a]">
-                    <span className="text-[1.1em] font-medium text-[#722229]">
+                  <p className="text-[17px] text-[#3f2a18]">
+                    <strong className="text-[#6b2d38]">
                       {avgRating.toFixed(1)}
-                    </span>{" "}
+                    </strong>{" "}
                     / 5 average from {ratingCount}{" "}
                     {ratingCount === 1 ? "rating" : "ratings"}
                   </p>
                 ) : (
-                  <p className="text-[0.88em] italic text-[#7a6855]">
-                    No ratings yet.
+                  <p className="text-[17px] italic text-[#5e442c]">
+                    No real ratings yet.
                   </p>
                 )}
-              </div>
 
-              {!showReviewForm ? (
-                <div>
+                {!showReviewForm ? (
                   <button
                     type="button"
                     onClick={() => setShowReviewForm(true)}
-                    className="border-b border-[#722229] pb-0.5 text-[0.92em] font-medium text-[#722229] transition hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#722229]"
+                    className="mb-btn mt-1"
                   >
                     Write a review
                   </button>
-                </div>
-              ) : (
-                <form
-                  onSubmit={handleAddReview}
-                  className="space-y-4 border-t border-[#241b13]/12 pt-4"
-                >
-                  <div className="flex items-center gap-2">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        aria-label={`Rate ${s} star${s === 1 ? "" : "s"}`}
-                        aria-pressed={reviewRating >= s}
-                        onClick={() => setReviewRating(reviewRating === s ? 0 : s)}
-                        className={`text-[1.35em] leading-none transition focus-visible:outline-2 focus-visible:outline-[#722229] ${
-                          reviewRating >= s
-                            ? "text-[#722229]"
-                            : "text-[#bba992] hover:text-[#722229]"
-                        }`}
-                      >
-                        {reviewRating >= s ? "★" : "☆"}
-                      </button>
-                    ))}
-                    <span className="ml-1 text-[0.8em] italic text-[#7a6855]">
-                      {reviewRating > 0 ? `${reviewRating} / 5` : "Not rated"}
-                    </span>
-                  </div>
-
-                  <textarea
-                    value={reviewBody}
-                    onChange={(e) => setReviewBody(e.target.value)}
-                    rows={4}
-                    placeholder="What stayed with you?"
-                    className="w-full resize-none border-b border-[#241b13]/25 bg-transparent py-1.5 text-[0.92em] leading-relaxed text-[#241b13] outline-none placeholder:italic placeholder:text-[#8a7763] focus:border-[#722229]"
-                  />
-
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                    <label className="flex cursor-pointer items-center gap-2 text-[0.82em] text-[#5e4c3a]">
-                      <input
-                        type="checkbox"
-                        checked={reviewSpoiler}
-                        onChange={(e) => setReviewSpoiler(e.target.checked)}
-                        className="accent-[#722229]"
-                      />
-                      Contains spoilers
-                    </label>
-                    <div className="flex items-center gap-4 text-[0.88em]">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowReviewForm(false);
-                          setReviewRating(0);
-                          setReviewBody("");
-                          setReviewSpoiler(false);
-                        }}
-                        className="text-[#6d5b49] hover:text-[#241b13]"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        className="border-b border-[#722229] pb-0.5 font-medium text-[#722229] hover:opacity-75"
-                      >
-                        Save
-                      </button>
+                ) : (
+                  <form
+                    onSubmit={handleAddReview}
+                    className="w-full space-y-3 border-t border-[#6e4724]/30 pt-4 text-left"
+                  >
+                    <textarea
+                      value={reviewBody}
+                      onChange={(e) => setReviewBody(e.target.value)}
+                      rows={3}
+                      placeholder="Write a few honest lines..."
+                      className="w-full resize-none border-b border-[#6e4724]/45 bg-transparent py-1.5 text-[17.5px] leading-relaxed text-[#23170d] outline-none placeholder:italic placeholder:text-[#7c5f42] focus:border-[#6b2d38]"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label className="flex cursor-pointer items-center gap-2 text-[16px] text-[#3b2615]">
+                        <input
+                          type="checkbox"
+                          checked={reviewSpoiler}
+                          onChange={(e) => setReviewSpoiler(e.target.checked)}
+                          className="h-4 w-4 accent-[#6b2d38]"
+                        />
+                        Contains spoilers
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowReviewForm(false);
+                            setReviewRating(0);
+                            setReviewBody("");
+                            setReviewSpoiler(false);
+                          }}
+                          className="px-3 py-1 text-[16px] text-[#5e442c] hover:text-[#23170d]"
+                        >
+                          Cancel
+                        </button>
+                        <button type="submit" className="mb-btn mb-btn-active">
+                          Save
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                </form>
-              )}
+                  </form>
+                )}
+              </div>
+              <p className="pt-2 text-[14px] text-[#5e442c]">3</p>
             </div>
-            <p className="mt-auto pt-6 text-center text-[0.75em] text-[#7a6855]">3</p>
-          </div>
-        </section>
+          </section>
 
-        {/* PAGE 4 (RIGHT): REVIEWS — READER REVIEWS WITH SPOILER FOLDING */}
-        <section className="mb-page right" data-density="soft">
-          <div
-            onPointerDown={stopFlip}
-            onPointerUp={stopFlip}
-            onMouseDown={stopFlip}
-            onMouseUp={stopFlip}
-            onClick={stopFlip}
-            onTouchStart={stopFlip}
-            onWheel={stopFlip}
-            className="mb-page-inner"
-          >
-            <div className="mx-auto flex w-full max-w-md flex-1 flex-col pt-4">
-              {record.reviews.length === 0 ? (
-                <p className="my-auto text-center text-[0.92em] italic text-[#7a6855]">
-                  No reviews yet. Be the first to share a thought.
-                </p>
-              ) : (
-                <div className="divide-y divide-[#241b13]/12">
-                  {record.reviews.map((rev) => {
-                    const isFolded = rev.spoiler && !revealedReviews[rev.id];
-                    return (
-                      <article key={rev.id} className="space-y-2 py-5 first:pt-0">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <p className="text-[0.88em] font-medium text-[#241b13]">
-                            {rev.author}
-                            {rev.isSample && (
-                              <span className="ml-1.5 font-normal italic text-[#7a6855]">
-                                (sample)
-                              </span>
-                            )}
-                          </p>
-                          {rev.rating > 0 && (
-                            <span
-                              aria-label={`${rev.rating} out of 5 stars`}
-                              className="text-[0.82em] tracking-wider text-[#722229]"
-                            >
-                              {"★".repeat(rev.rating)}
+          {/* PAGE 4 (RIGHT): REVIEWS — HANDWRITTEN CARDS (2 SAMPLES WHEN EMPTY) */}
+          <section className="mb-page right" data-density="soft">
+            <div
+              onPointerDown={stopFlip}
+              onPointerUp={stopFlip}
+              onMouseDown={stopFlip}
+              onMouseUp={stopFlip}
+              onClick={stopFlip}
+              onTouchStart={stopFlip}
+              onWheel={stopFlip}
+              className="mb-page-inner justify-center"
+            >
+              <div className="mx-auto my-auto flex w-full max-w-md flex-col gap-5">
+                {showingSampleReviews && (
+                  <p className="text-center text-[15px] italic text-[#5e442c]">
+                    Sample reviews — yours will appear here.
+                  </p>
+                )}
+
+                {displayedReviews.map((rev, idx) => {
+                  const isFolded = rev.spoiler && !revealedReviews[rev.id];
+                  const tilt = idx % 2 === 0 ? "-rotate-[1.2deg]" : "rotate-[1.2deg]";
+                  return (
+                    <article
+                      key={rev.id}
+                      className={`rounded-[3px] border border-[#8b6336]/35 bg-[#faf1da] p-5 shadow-[0_12px_24px_-14px_rgba(40,22,8,0.42)] transition ${tilt}`}
+                    >
+                      <div className="mb-2 flex items-center justify-between gap-2 border-b border-[#8b6336]/20 pb-1.5">
+                        <p className="text-[17px] font-semibold text-[#23170d]">
+                          {rev.author}
+                          {rev.isSample && (
+                            <span className="ml-2 text-[14px] font-normal italic text-[#6b2d38]">
+                              (Sample)
                             </span>
                           )}
+                        </p>
+                        {rev.rating > 0 && (
+                          <span
+                            aria-label={`${rev.rating} out of 5 stars`}
+                            className="text-[16px] tracking-wider text-[#6b2d38]"
+                          >
+                            {"★".repeat(rev.rating)}
+                          </span>
+                        )}
+                      </div>
+                      {isFolded ? (
+                        <div className="flex items-center justify-between gap-3 py-1">
+                          <p className="text-[17px] italic text-[#5e442c]">
+                            Spoiler folded away.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRevealedReviews((p) => ({ ...p, [rev.id]: true }))
+                            }
+                            className="mb-btn !px-3 !py-1 !text-[14px]"
+                          >
+                            Read spoiler
+                          </button>
                         </div>
-                        {isFolded ? (
-                          <div className="flex items-center justify-between gap-3 py-1">
-                            <p className="text-[0.84em] italic text-[#7a6855]">
-                              Spoiler folded away.
-                            </p>
+                      ) : (
+                        <>
+                          <p className="font-handwritten text-[23px] leading-[1.32] text-[#281a0e]">
+                            “{rev.body}”
+                          </p>
+                          {rev.spoiler && (
                             <button
                               type="button"
                               onClick={() =>
-                                setRevealedReviews((p) => ({ ...p, [rev.id]: true }))
+                                setRevealedReviews((p) => ({ ...p, [rev.id]: false }))
                               }
-                              className="text-[0.82em] text-[#722229] underline underline-offset-4 hover:opacity-75"
+                              className="mt-2 text-[15px] italic text-[#6b2d38] underline underline-offset-4"
                             >
-                              Read spoiler
+                              Fold spoiler
                             </button>
-                          </div>
-                        ) : (
-                          <>
-                            <p className="text-[0.92em] leading-[1.6] text-[#2f241a]">
-                              {rev.body}
-                            </p>
-                            {rev.spoiler && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setRevealedReviews((p) => ({ ...p, [rev.id]: false }))
-                                }
-                                className="text-[0.76em] italic text-[#7a6855] hover:text-[#241b13]"
-                              >
-                                Fold spoiler
-                              </button>
-                            )}
-                          </>
-                        )}
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-            <p className="mt-auto pt-6 text-center text-[0.75em] text-[#7a6855]">4</p>
-          </div>
-        </section>
-
-        {/* PAGE 5 (LEFT): COMMUNITY — PAGE NOTES INTRO & "LEAVE A NOTE ON THIS PAGE" */}
-        <section
-          className={`mb-page ${spreadMode ? "left" : "right"}`}
-          data-density="soft"
-        >
-          <div
-            onPointerDown={stopFlip}
-            onPointerUp={stopFlip}
-            onMouseDown={stopFlip}
-            onMouseUp={stopFlip}
-            onClick={stopFlip}
-            onTouchStart={stopFlip}
-            onWheel={stopFlip}
-            className="mb-page-inner"
-          >
-            <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 pt-4">
-              <div className="space-y-2">
-                <h2 className="text-[1.45em] font-medium text-[#241b13]">
-                  Page Notes
-                </h2>
-                <p className="text-[0.9em] leading-relaxed text-[#5e4c3a]">
-                  Small folded slips tucked between pages. A note opens only
-                  once you reach its page.
-                </p>
-                <p className="text-[0.82em] italic text-[#7a6855]">
-                  {readerPage > 0
-                    ? `You are on page ${readerPage}.`
-                    : "Set your current page on Overview to unlock notes as you read."}
-                </p>
+                          )}
+                        </>
+                      )}
+                    </article>
+                  );
+                })}
               </div>
+              <p className="pt-2 text-center text-[14px] text-[#5e442c]">4</p>
+            </div>
+          </section>
 
-              {!showNoteForm ? (
-                <div>
+          {/* PAGE 5 (LEFT): COMMUNITY — LARGE PAGE NUMBER, RIBBON BOOKMARK & "LEAVE A NOTE" */}
+          <section
+            className={`mb-page ${spreadMode ? "left" : "right"}`}
+            data-density="soft"
+          >
+            <div
+              onPointerDown={stopFlip}
+              onPointerUp={stopFlip}
+              onMouseDown={stopFlip}
+              onMouseUp={stopFlip}
+              onClick={stopFlip}
+              onTouchStart={stopFlip}
+              onWheel={stopFlip}
+              className="mb-page-inner items-center justify-center text-center"
+            >
+              {/* Hanging Burgundy Ribbon Bookmark */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-10 top-0 h-28 w-8 bg-[#6b2d38] shadow-[0_8px_16px_-6px_rgba(32,10,12,0.55)]"
+                style={{
+                  clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)",
+                }}
+              />
+
+              <div className="mx-auto my-auto flex w-full max-w-md flex-col items-center gap-4">
+                <p className="text-[13px] font-semibold uppercase tracking-[0.18em] text-[#6b2d38]">
+                  Current Page
+                </p>
+                <p className="text-[76px] font-semibold leading-none text-[#23170d] sm:text-[92px]">
+                  {readerPage > 0 ? readerPage : "—"}
+                </p>
+                <p className="max-w-xs text-[17.5px] leading-relaxed text-[#3f2a18]">
+                  Folded notes left by other readers open gently as you reach
+                  their page.
+                </p>
+
+                {!showNoteForm ? (
                   <button
                     type="button"
                     onClick={() => {
                       setNotePageInput(readerPage > 0 ? String(readerPage) : "");
                       setShowNoteForm(true);
                     }}
-                    className="border-b border-[#722229] pb-0.5 text-[0.92em] font-medium text-[#722229] transition hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#722229]"
+                    className="mb-btn mt-2"
                   >
-                    Leave a note on this page
+                    Leave a note
                   </button>
-                </div>
-              ) : (
-                <form
-                  onSubmit={handleAddPageNote}
-                  className="space-y-4 border-t border-[#241b13]/12 pt-4"
-                >
-                  <div className="flex items-baseline gap-2.5 text-[0.9em]">
-                    <label htmlFor="pn-page" className="text-[#5e4c3a]">
-                      Page
-                    </label>
-                    <input
-                      id="pn-page"
-                      type="number"
-                      min={1}
-                      required
-                      inputMode="numeric"
-                      value={notePageInput}
-                      onChange={(e) => setNotePageInput(e.target.value)}
-                      placeholder="100"
-                      className="w-20 border-b border-[#241b13]/35 bg-transparent px-1 pb-0.5 text-center text-[#241b13] outline-none focus:border-[#722229]"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <p className="text-[0.72em] uppercase tracking-[0.14em] text-[#6d5b49]">
-                      Feeling
-                    </p>
-                    <div className="flex flex-wrap gap-x-4 gap-y-2">
+                ) : (
+                  <form
+                    onSubmit={handleAddPageNote}
+                    className="w-full space-y-3 border-t border-[#6e4724]/30 pt-4 text-left"
+                  >
+                    <div className="flex items-baseline gap-2.5 text-[17.5px]">
+                      <label htmlFor="pn-page" className="text-[#3f2a18]">
+                        Page
+                      </label>
+                      <input
+                        id="pn-page"
+                        type="number"
+                        min={1}
+                        required
+                        inputMode="numeric"
+                        value={notePageInput}
+                        onChange={(e) => setNotePageInput(e.target.value)}
+                        placeholder="100"
+                        className="w-20 border-b-2 border-[#6e4724]/50 bg-transparent px-1 pb-0.5 text-center font-semibold text-[#23170d] outline-none focus:border-[#6b2d38]"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
                       {FEELINGS.map((f) => {
                         const active = noteFeeling === f;
                         return (
@@ -851,10 +893,8 @@ export function MinimalOpenBook({
                             type="button"
                             aria-pressed={active}
                             onClick={() => setNoteFeeling(f)}
-                            className={`border-b pb-0.5 text-[0.84em] transition ${
-                              active
-                                ? "border-[#722229] font-medium text-[#722229]"
-                                : "border-transparent text-[#5e4c3a] hover:text-[#241b13]"
+                            className={`mb-btn !px-2.5 !py-1 !text-[14px] ${
+                              active ? "mb-btn-active" : ""
                             }`}
                           >
                             {f}
@@ -862,101 +902,137 @@ export function MinimalOpenBook({
                         );
                       })}
                     </div>
-                  </div>
-
-                  <textarea
-                    value={noteBody}
-                    onChange={(e) => setNoteBody(e.target.value)}
-                    rows={3}
-                    required
-                    placeholder="Write a short note for the next reader..."
-                    className="w-full resize-none border-b border-[#241b13]/25 bg-transparent py-1.5 text-[0.92em] leading-relaxed text-[#241b13] outline-none placeholder:italic placeholder:text-[#8a7763] focus:border-[#722229]"
-                  />
-
-                  <div className="flex items-center justify-end gap-4 pt-1 text-[0.88em]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowNoteForm(false);
-                        setNoteBody("");
-                      }}
-                      className="text-[#6d5b49] hover:text-[#241b13]"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="border-b border-[#722229] pb-0.5 font-medium text-[#722229] hover:opacity-75"
-                    >
-                      Fold &amp; leave note
-                    </button>
-                  </div>
-                </form>
-              )}
-            </div>
-            <p className="mt-auto pt-6 text-center text-[0.75em] text-[#7a6855]">5</p>
-          </div>
-        </section>
-
-        {/* PAGE 6 (RIGHT): COMMUNITY — FOLDED SLIPS IN PAGE ORDER */}
-        <section className="mb-page right" data-density="soft">
-          <div
-            onPointerDown={stopFlip}
-            onPointerUp={stopFlip}
-            onMouseDown={stopFlip}
-            onMouseUp={stopFlip}
-            onClick={stopFlip}
-            onTouchStart={stopFlip}
-            onWheel={stopFlip}
-            className="mb-page-inner"
-          >
-            <div className="mx-auto flex w-full max-w-md flex-1 flex-col pt-4">
-              {sortedNotes.length === 0 ? (
-                <p className="my-auto text-center text-[0.94em] italic text-[#7a6855]">
-                  Be the first to leave a note for the next reader.
-                </p>
-              ) : (
-                <div className="space-y-4">
-                  {sortedNotes.map((slip) => {
-                    const unlocked = readerPage >= slip.pageNumber;
-                    if (!unlocked) {
-                      return (
-                        <div
-                          key={slip.id}
-                          className="border-y border-[#241b13]/14 py-3.5 text-center text-[0.88em] italic text-[#6d5b49]"
-                          style={{
-                            backgroundColor: "rgba(36, 27, 19, 0.025)",
-                          }}
-                        >
-                          A note waits on page {slip.pageNumber}
-                        </div>
-                      );
-                    }
-
-                    return (
-                      <article
-                        key={slip.id}
-                        className="space-y-2 border-l-2 border-[#722229]/60 py-1 pl-4"
+                    <textarea
+                      value={noteBody}
+                      onChange={(e) => setNoteBody(e.target.value)}
+                      rows={3}
+                      required
+                      placeholder="Write a short note for the next reader..."
+                      className="w-full resize-none border-b border-[#6e4724]/45 bg-transparent py-1.5 text-[17.5px] leading-relaxed text-[#23170d] outline-none placeholder:italic placeholder:text-[#7c5f42] focus:border-[#6b2d38]"
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowNoteForm(false);
+                          setNoteBody("");
+                        }}
+                        className="px-3 py-1 text-[16px] text-[#5e442c] hover:text-[#23170d]"
                       >
-                        <p className="text-[0.76em] italic text-[#7a6855]">
+                        Cancel
+                      </button>
+                      <button type="submit" className="mb-btn mb-btn-active">
+                        Seal &amp; leave note
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+              <p className="pt-2 text-[14px] text-[#5e442c]">5</p>
+            </div>
+          </section>
+
+          {/* PAGE 6 (RIGHT): COMMUNITY — 3 TILTED FOLDED SLIPS (1 OPEN, 2 WAX-SEALED) */}
+          <section className="mb-page right" data-density="soft">
+            <div
+              onPointerDown={stopFlip}
+              onPointerUp={stopFlip}
+              onMouseDown={stopFlip}
+              onMouseUp={stopFlip}
+              onClick={stopFlip}
+              onTouchStart={stopFlip}
+              onWheel={stopFlip}
+              className="mb-page-inner justify-center"
+            >
+              <div className="mx-auto my-auto flex w-full max-w-md flex-col gap-4">
+                {showingSampleSlips && (
+                  <p className="text-center text-[15px] italic text-[#5e442c]">
+                    Sample slips — leave your own note on the left.
+                  </p>
+                )}
+
+                {sortedNotes.map((slip, idx) => {
+                  const tilt =
+                    idx % 3 === 0
+                      ? "-rotate-[1deg]"
+                      : idx % 3 === 1
+                      ? "rotate-[1.3deg]"
+                      : "-rotate-[0.7deg]";
+                  const isSampleOpen =
+                    slip.isSample &&
+                    (idx === 0 || Boolean(unfoldedSampleIds[slip.id]));
+                  const unlocked = slip.isSample
+                    ? isSampleOpen || readerPage >= slip.pageNumber
+                    : readerPage >= slip.pageNumber;
+
+                  if (!unlocked) {
+                    return (
+                      <div
+                        key={slip.id}
+                        className={`flex items-center justify-between gap-3 rounded-[3px] border border-[#8b6336]/40 bg-[#f6ebd0] px-5 py-4 shadow-[0_10px_20px_-14px_rgba(40,22,8,0.45)] ${tilt}`}
+                      >
+                        <div className="flex items-center gap-3.5">
+                          <span className="mb-wax-seal" aria-hidden="true">
+                            {slip.pageNumber}
+                          </span>
+                          <div>
+                            <p className="text-[17.5px] italic text-[#2f1e10]">
+                              A note waits on page {slip.pageNumber}
+                            </p>
+                            {slip.isSample && (
+                              <p className="text-[13.5px] text-[#6b2d38]">
+                                Sample · sealed until page {slip.pageNumber}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        {slip.isSample && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setUnfoldedSampleIds((p) => ({
+                                ...p,
+                                [slip.id]: true,
+                              }))
+                            }
+                            className="mb-btn !px-3 !py-1 !text-[13.5px]"
+                          >
+                            Unfold
+                          </button>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <article
+                      key={slip.id}
+                      className={`mb-slip-unfold space-y-2 rounded-[3px] border border-[#8b6336]/40 bg-[#fbf3de] px-5 py-4 shadow-[0_12px_24px_-14px_rgba(40,22,8,0.45)] ${tilt}`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[14.5px] italic text-[#5e442c]">
+                        <span>
                           Someone left you a note here · Page {slip.pageNumber}
-                          {slip.isSample && " · (sample)"}
-                        </p>
-                        <p className="text-[0.82em] font-medium italic text-[#722229]">
-                          {slip.feeling}
-                        </p>
-                        <p className="text-[0.94em] leading-[1.6] text-[#241b13]">
-                          {slip.note}
-                        </p>
-                        <div className="flex items-center gap-5 pt-1 text-[0.8em] text-[#5e4c3a]">
+                        </span>
+                        {slip.isSample && (
+                          <span className="font-semibold text-[#6b2d38]">
+                            (Sample)
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[16px] font-semibold italic text-[#6b2d38]">
+                        {slip.feeling}
+                      </p>
+                      <p className="text-[18px] leading-[1.52] text-[#23170d]">
+                        {slip.note}
+                      </p>
+                      {!slip.isSample && (
+                        <div className="flex items-center gap-5 pt-1 text-[15.5px] text-[#4a2c18]">
                           <button
                             type="button"
                             onClick={() => handleMeToo(slip.id)}
                             aria-pressed={Boolean(slip.meTooByMe)}
-                            className={`transition hover:text-[#722229] ${
-                              slip.meTooByMe
-                                ? "font-semibold text-[#722229]"
-                                : ""
+                            className={`transition hover:text-[#6b2d38] ${
+                              slip.meTooByMe ? "font-semibold text-[#6b2d38]" : ""
                             }`}
                           >
                             Me too
@@ -969,77 +1045,76 @@ export function MinimalOpenBook({
                                 cur === slip.id ? null : slip.id
                               )
                             }
-                            className="hover:text-[#241b13]"
+                            className="hover:text-[#6b2d38]"
                           >
                             Reply
                           </button>
                         </div>
+                      )}
 
-                        {slip.replies.length > 0 && (
-                          <div className="space-y-1.5 border-l border-[#241b13]/15 pl-3 pt-1 text-[0.84em] text-[#3a2d22]">
-                            {slip.replies.map((r) => (
-                              <p key={r.id}>
-                                <span className="font-medium">{r.author}:</span>{" "}
-                                {r.body}
-                              </p>
-                            ))}
-                          </div>
-                        )}
+                      {slip.replies.length > 0 && (
+                        <div className="space-y-1 border-l-2 border-[#6e4724]/30 pl-3 pt-1 text-[16px] text-[#2e1e10]">
+                          {slip.replies.map((r) => (
+                            <p key={r.id}>
+                              <strong>{r.author}:</strong> {r.body}
+                            </p>
+                          ))}
+                        </div>
+                      )}
 
-                        {openReplyId === slip.id && (
-                          <div className="flex items-baseline gap-2 pt-1 text-[0.84em]">
-                            <input
-                              value={replyDrafts[slip.id] || ""}
-                              onChange={(e) =>
-                                setReplyDrafts((p) => ({
-                                  ...p,
-                                  [slip.id]: e.target.value,
-                                }))
+                      {openReplyId === slip.id && (
+                        <div className="flex items-baseline gap-2 pt-1 text-[16px]">
+                          <input
+                            value={replyDrafts[slip.id] || ""}
+                            onChange={(e) =>
+                              setReplyDrafts((p) => ({
+                                ...p,
+                                [slip.id]: e.target.value,
+                              }))
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                handleAddReply(slip.id);
                               }
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  e.preventDefault();
-                                  handleAddReply(slip.id);
-                                }
-                              }}
-                              placeholder="Write a reply..."
-                              className="flex-1 border-b border-[#241b13]/30 bg-transparent py-0.5 text-[#241b13] outline-none placeholder:italic placeholder:text-[#8a7763] focus:border-[#722229]"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => handleAddReply(slip.id)}
-                              className="text-[#722229] hover:opacity-75"
-                            >
-                              Send
-                            </button>
-                          </div>
-                        )}
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
+                            }}
+                            placeholder="Write a reply..."
+                            className="flex-1 border-b border-[#6e4724]/45 bg-transparent py-0.5 text-[#23170d] outline-none placeholder:italic placeholder:text-[#7c5f42] focus:border-[#6b2d38]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleAddReply(slip.id)}
+                            className="mb-btn !px-3 !py-0.5 !text-[14px]"
+                          >
+                            Send
+                          </button>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+              <p className="pt-2 text-center text-[14px] text-[#5e442c]">6</p>
             </div>
-            <p className="mt-auto pt-6 text-center text-[0.75em] text-[#7a6855]">6</p>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
 
-      {/* Minimal Bottom Navigation */}
+      {/* Bottom Navigation: Brown Buttons */}
       <footer
         onPointerDown={stopFlip}
         onMouseDown={stopFlip}
         onTouchStart={stopFlip}
-        className="z-[180] flex shrink-0 items-center justify-center gap-6 bg-[#2b2019] px-4 pb-[calc(10px+env(safe-area-inset-bottom,0px))] pt-2 text-[13px] text-[#e6dac6]"
+        className="z-[180] flex shrink-0 items-center justify-center gap-4 pt-2"
       >
         <button
           type="button"
           onClick={flipPrev}
-          className="px-2 py-1 transition hover:text-white focus-visible:outline-2 focus-visible:outline-[#f2e6cc]"
+          className="mb-btn !px-4 !py-1 !text-[15px]"
         >
           ← Previous
         </button>
-        <span className="text-[12px] italic text-[#bfb096]">
+        <span className="text-[14.5px] italic text-[#e5d2ab]">
           {spreadMode
             ? `${Math.floor(currentPage / 2) + 1} / 3`
             : `${currentPage + 1} / 6`}
@@ -1047,7 +1122,7 @@ export function MinimalOpenBook({
         <button
           type="button"
           onClick={flipNext}
-          className="px-2 py-1 transition hover:text-white focus-visible:outline-2 focus-visible:outline-[#f2e6cc]"
+          className="mb-btn !px-4 !py-1 !text-[15px]"
         >
           Next →
         </button>
