@@ -14,6 +14,10 @@ import type {
 } from "@/lib/library-store";
 import { getBookRecord } from "@/lib/library-store";
 import { BookCover } from "./BookCover";
+import { getEditorialOverview } from "@/data/editorial-overviews";
+
+// Play the ~5s editorial entrance once per book per visit
+const playedEditorialBooks = new Set<string>();
 
 const stopFlip = (e: React.SyntheticEvent) => e.stopPropagation();
 
@@ -109,7 +113,9 @@ export function MinimalOpenBook({
   const [currentPage, setCurrentPage] = useState(0);
   const [spreadMode, setSpreadMode] = useState(true);
   const [workDescription, setWorkDescription] = useState<string | null>(null);
-  const [descExpanded, setDescExpanded] = useState(false);
+  const [editorialInstant, setEditorialInstant] = useState<boolean>(() =>
+    playedEditorialBooks.has(book.open_library_key)
+  );
 
   const record = getBookRecord(store, book);
   const [pageDraft, setPageDraft] = useState<string>(
@@ -176,7 +182,7 @@ export function MinimalOpenBook({
     };
   }, [book.open_library_key, book.metadata?.description]);
 
-  // Keep drafts synced when switching books
+  // Keep drafts synced when switching books & mark editorial sequence played once per visit
   useEffect(() => {
     setPageDraft(
       record.progress.currentPage > 0 ? String(record.progress.currentPage) : ""
@@ -184,6 +190,11 @@ export function MinimalOpenBook({
     setNotePageInput(
       record.progress.currentPage > 0 ? String(record.progress.currentPage) : ""
     );
+    const alreadyPlayed = playedEditorialBooks.has(book.open_library_key);
+    setEditorialInstant(alreadyPlayed);
+    if (!alreadyPlayed) {
+      playedEditorialBooks.add(book.open_library_key);
+    }
   }, [book.open_library_key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Build StPageFlip with curling pages & reduced-motion support
@@ -306,6 +317,15 @@ export function MinimalOpenBook({
 
   const effectiveDescription =
     book.metadata?.description?.trim() || workDescription?.trim() || null;
+
+  const editorial = useMemo(
+    () => getEditorialOverview(book, effectiveDescription),
+    [book, effectiveDescription]
+  );
+
+  const skipEditorial = () => {
+    if (!editorialInstant) setEditorialInstant(true);
+  };
 
   const readerPage = record.progress.currentPage || 0;
 
@@ -497,76 +517,229 @@ export function MinimalOpenBook({
       {/* Book Rim Frame around both pages */}
       <div className="mb-rim flex min-h-0 w-full flex-1 overflow-hidden">
         <div ref={stageRef} className="h-full w-full overflow-hidden">
-          {/* PAGE 1 (LEFT): OVERVIEW — LARGE FRAMED COVER WITH SOFT SHADOW */}
+          {/* PAGE 1 (LEFT): EDITORIAL OVERVIEW — MASTHEAD, DOUBLE RULES, TITLE, 2-COL DROP CAP, WIDE ART */}
           <section
-            className={`mb-page ${spreadMode ? "left" : "right"}`}
+            className={`mb-page ${spreadMode ? "left" : "right"} ${
+              editorialInstant ? "ed-skip" : ""
+            }`}
             data-density="soft"
+            onClick={skipEditorial}
           >
             <div
               onPointerDown={stopFlip}
               onPointerUp={stopFlip}
               onMouseDown={stopFlip}
               onMouseUp={stopFlip}
-              onClick={stopFlip}
+              onClick={(e) => {
+                stopFlip(e);
+                skipEditorial();
+              }}
               onTouchStart={stopFlip}
               onWheel={stopFlip}
-              className="mb-page-inner items-center justify-center text-center"
+              className="mb-page-inner !py-5 sm:!py-6"
             >
-              <div className="my-auto flex flex-col items-center justify-center gap-5">
-                <div className="rounded-[2px] border-[5px] border-double border-[#6e4724] bg-[#f8edd0] p-2.5 shadow-[0_20px_40px_-14px_rgba(38,20,6,0.58)]">
-                  <BookCover
-                    title={book.title}
-                    author={book.author}
-                    src={book.cover_url}
-                    className="aspect-[2/3] h-auto w-[195px] rounded-none sm:w-[245px]"
-                  />
+              <div className="mx-auto my-auto flex w-full max-w-[500px] flex-col gap-3">
+                {/* 1. Masthead */}
+                <div
+                  className="ed-anim-fade flex flex-wrap items-baseline justify-between gap-2 text-[14px] uppercase tracking-[0.16em] text-[#4c3420]"
+                  style={{ animationDelay: "0.05s" }}
+                >
+                  <span className="font-semibold text-[#6b2d38]">
+                    The Inkmood Edition
+                  </span>
+                  <span className="text-[13px] tracking-[0.12em]">
+                    {editorial.genreLabel}
+                  </span>
                 </div>
-                <p className="text-[17px] italic text-[#4c3420]">
-                  {book.author}
+
+                {/* 2. Double rule drawing left to right */}
+                <div
+                  className="ed-double-rule ed-anim-draw"
+                  style={{ animationDelay: "0.45s" }}
+                />
+
+                {/* 3a. Title & Author */}
+                <div
+                  className="ed-anim-rise text-center"
+                  style={{ animationDelay: "0.95s" }}
+                >
+                  <h1 className="text-[clamp(28px,4vh,42px)] font-semibold leading-[1.08] tracking-[-0.01em] text-[#23170d]">
+                    {book.title}
+                  </h1>
+                  <p className="mt-1 text-[17px] italic text-[#4c3420]">
+                    by {book.author}
+                  </p>
+                </div>
+
+                {/* 3b. Drop cap introduction in two columns (1 column on phones) */}
+                <p
+                  className="ed-dropcap ed-cols ed-anim-rise text-[16px] leading-[1.52] text-[#25180d]"
+                  style={{ animationDelay: "1.45s" }}
+                >
+                  {editorial.intro}
                 </p>
+
+                {/* 3c. Wide picture below (or neatly closed gap with cover) */}
+                {editorial.wideImage ? (
+                  <figure
+                    className="ed-anim-rise mt-1"
+                    style={{ animationDelay: "2.05s" }}
+                  >
+                    <div className="relative h-[165px] w-full overflow-hidden rounded-[2px] border border-[#6e4724]/50 bg-[#2a1c12] shadow-[0_12px_24px_-14px_rgba(38,20,6,0.55)] sm:h-[185px]">
+                      <img
+                        src={editorial.wideImage.src}
+                        alt={editorial.wideImage.alt}
+                        className="h-full w-full object-cover object-center opacity-95 sepia-[0.14]"
+                      />
+                      {editorial.wideImage.hasCandleOrWindow && (
+                        <>
+                          {/* Subtle candle flame flicker */}
+                          <span
+                            aria-hidden="true"
+                            className="ed-flame"
+                            style={{ left: "26%", top: "24%" }}
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="ed-flame"
+                            style={{ left: "71%", top: "28%", animationDelay: "0.9s" }}
+                          />
+                          {/* Slow gentle snow */}
+                          {[
+                            { left: "12%", dur: "9s", delay: "0s" },
+                            { left: "28%", dur: "11s", delay: "2.2s" },
+                            { left: "44%", dur: "10s", delay: "4.1s" },
+                            { left: "61%", dur: "12s", delay: "1.1s" },
+                            { left: "77%", dur: "9.5s", delay: "3.4s" },
+                            { left: "89%", dur: "11.5s", delay: "5.2s" },
+                          ].map((f, i) => (
+                            <span
+                              key={i}
+                              aria-hidden="true"
+                              className="ed-snow"
+                              style={{
+                                left: f.left,
+                                animationDuration: f.dur,
+                                animationDelay: f.delay,
+                              }}
+                            />
+                          ))}
+                        </>
+                      )}
+                    </div>
+                    <figcaption className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2 text-[12.5px] italic text-[#5e442c]">
+                      <span>{editorial.wideImage.caption}</span>
+                      <span>{editorial.wideImage.source}</span>
+                    </figcaption>
+                  </figure>
+                ) : (
+                  <div
+                    className="ed-anim-rise mt-1 flex items-center gap-4 border-t border-[#6e4724]/25 pt-3"
+                    style={{ animationDelay: "2.05s" }}
+                  >
+                    <BookCover
+                      title={book.title}
+                      author={book.author}
+                      src={book.cover_url}
+                      className="aspect-[2/3] h-auto w-[72px] shrink-0 rounded-none border border-[#6e4724]/40 shadow-md"
+                    />
+                    <p className="text-[16px] italic text-[#4c3420]">
+                      Edition artwork from Open Library
+                    </p>
+                  </div>
+                )}
               </div>
-              <p className="pt-2 text-[14px] text-[#5e442c]">1</p>
+              <p className="pt-1 text-center text-[14px] text-[#5e442c]">1</p>
             </div>
           </section>
 
-          {/* PAGE 2 (RIGHT): OVERVIEW — TITLE, DESCRIPTION, STATUS, "I'M ON PAGE" */}
-          <section className="mb-page right" data-density="soft">
+          {/* PAGE 2 (RIGHT): EDITORIAL OVERVIEW — YOU'LL LIKE THIS IF, DOUBLE RULE, SAMPLE QUOTE, SEALED NOTE, STATUS */}
+          <section
+            className={`mb-page right ${editorialInstant ? "ed-skip" : ""}`}
+            data-density="soft"
+            onClick={skipEditorial}
+          >
             <div
               onPointerDown={stopFlip}
               onPointerUp={stopFlip}
               onMouseDown={stopFlip}
               onMouseUp={stopFlip}
-              onClick={stopFlip}
+              onClick={(e) => {
+                stopFlip(e);
+                skipEditorial();
+              }}
               onTouchStart={stopFlip}
               onWheel={stopFlip}
-              className="mb-page-inner justify-center"
+              className="mb-page-inner !py-5 sm:!py-6"
             >
-              <div className="mx-auto my-auto w-full max-w-md space-y-6">
-                <h1 className="border-b border-[#6e4724]/35 pb-2 text-[1.65em] font-semibold leading-[1.18] text-[#23170d]">
-                  {book.title}
-                </h1>
+              <div className="mx-auto my-auto flex w-full max-w-[460px] flex-col gap-4">
+                {/* 4a. You'll like this if... */}
+                <h2
+                  className="ed-anim-rise text-[clamp(22px,3vh,28px)] font-semibold text-[#23170d]"
+                  style={{ animationDelay: "2.55s" }}
+                >
+                  You&apos;ll like this if…
+                </h2>
+                <ul className="space-y-1.5 text-[16.5px] leading-[1.48] text-[#281b10]">
+                  {editorial.likeIf.map((line, idx) => (
+                    <li
+                      key={idx}
+                      className="ed-anim-rise flex items-start gap-2.5"
+                      style={{ animationDelay: `${2.8 + idx * 0.25}s` }}
+                    >
+                      <span aria-hidden="true" className="mt-0.5 text-[#6b2d38]">
+                        ✦
+                      </span>
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
 
-                {effectiveDescription && (
-                  <div className="space-y-2 text-[17.5px] leading-[1.6] text-[#281b10]">
-                    <p className={descExpanded ? "" : "line-clamp-5"}>
-                      {effectiveDescription}
-                    </p>
-                    {effectiveDescription.length > 230 && (
-                      <button
-                        type="button"
-                        onClick={() => setDescExpanded((v) => !v)}
-                        className="text-[16px] font-semibold text-[#6b2d38] underline underline-offset-4 hover:opacity-80"
-                      >
-                        {descExpanded ? "Read less" : "Read more"}
-                      </button>
-                    )}
-                  </div>
-                )}
+                {/* 4b. Double rule */}
+                <div
+                  className="ed-double-rule ed-anim-draw"
+                  style={{ animationDelay: "3.55s" }}
+                />
 
-                <div className="space-y-2.5">
-                  <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-[#5b3d24]">
-                    Reading status
+                {/* 4c. Reader quote (labelled Sample) */}
+                <blockquote
+                  className="ed-anim-rise border-l-2 border-[#6b2d38]/65 pl-4"
+                  style={{ animationDelay: "3.75s" }}
+                >
+                  <p className="font-handwritten text-[22px] leading-[1.3] text-[#281a0e]">
+                    “{editorial.sampleQuote.text}”
                   </p>
+                  <footer className="mt-1 text-[14px] italic text-[#5e442c]">
+                    — {editorial.sampleQuote.author}{" "}
+                    <span className="font-semibold text-[#6b2d38]">(Sample)</span>
+                  </footer>
+                </blockquote>
+
+                {/* 4d. Tilted sealed note slip near the end */}
+                <button
+                  type="button"
+                  onClick={() => flipTo(4)}
+                  className="ed-anim-rise flex w-full -rotate-[1.1deg] items-center gap-3.5 rounded-[3px] border border-[#8b6336]/45 bg-[#f7ebd1] px-4 py-3 text-left shadow-[0_10px_20px_-14px_rgba(40,22,8,0.45)] transition hover:rotate-0 hover:bg-[#fbf2dc]"
+                  style={{ animationDelay: "4.15s" }}
+                >
+                  <span className="mb-wax-seal" aria-hidden="true">
+                    {editorial.sealedNotePage}
+                  </span>
+                  <div>
+                    <p className="text-[16.5px] italic text-[#23170d]">
+                      A note waits on page {editorial.sealedNotePage}
+                    </p>
+                    <p className="text-[13px] text-[#6b2d38]">
+                      Sample · opens in Community
+                    </p>
+                  </div>
+                </button>
+
+                {/* 4e. Reading status + "I'm on page" */}
+                <div
+                  className="ed-anim-rise space-y-2.5 border-t border-[#6e4724]/30 pt-3.5"
+                  style={{ animationDelay: "4.45s" }}
+                >
                   <div className="flex flex-wrap gap-2">
                     {(
                       [
@@ -582,7 +755,7 @@ export function MinimalOpenBook({
                           type="button"
                           onClick={() => patch({ status: val })}
                           aria-pressed={active}
-                          className={`mb-btn !px-3.5 !py-1.5 !text-[15.5px] ${
+                          className={`mb-btn !px-3.5 !py-1 !text-[15.5px] ${
                             active ? "mb-btn-active" : ""
                           }`}
                         >
@@ -591,30 +764,30 @@ export function MinimalOpenBook({
                       );
                     })}
                   </div>
-                </div>
 
-                <div className="flex flex-wrap items-baseline gap-2.5 border-t border-[#6e4724]/25 pt-4 text-[18px] text-[#23170d]">
-                  <label htmlFor="mb-current-page" className="font-medium text-[#3b2615]">
-                    I&apos;m on page
-                  </label>
-                  <input
-                    id="mb-current-page"
-                    type="number"
-                    min={0}
-                    inputMode="numeric"
-                    value={pageDraft}
-                    onChange={(e) => handleSaveCurrentPage(e.target.value)}
-                    placeholder="__"
-                    className="w-20 border-b-2 border-[#6e4724]/55 bg-transparent px-1 pb-0.5 text-center text-[19px] font-semibold text-[#23170d] outline-none placeholder:text-[#7c5f42] focus:border-[#6b2d38]"
-                  />
-                  {record.progress.totalPages > 0 && (
-                    <span className="text-[16px] italic text-[#5e442c]">
-                      of {record.progress.totalPages}
-                    </span>
-                  )}
+                  <div className="flex flex-wrap items-baseline gap-2 text-[17px] text-[#23170d]">
+                    <label htmlFor="mb-current-page" className="font-medium text-[#3b2615]">
+                      I&apos;m on page
+                    </label>
+                    <input
+                      id="mb-current-page"
+                      type="number"
+                      min={0}
+                      inputMode="numeric"
+                      value={pageDraft}
+                      onChange={(e) => handleSaveCurrentPage(e.target.value)}
+                      placeholder="__"
+                      className="w-20 border-b-2 border-[#6e4724]/55 bg-transparent px-1 pb-0.5 text-center text-[18px] font-semibold text-[#23170d] outline-none placeholder:text-[#7c5f42] focus:border-[#6b2d38]"
+                    />
+                    {record.progress.totalPages > 0 && (
+                      <span className="text-[15.5px] italic text-[#5e442c]">
+                        of {record.progress.totalPages}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
-              <p className="pt-2 text-center text-[14px] text-[#5e442c]">2</p>
+              <p className="pt-1 text-center text-[14px] text-[#5e442c]">2</p>
             </div>
           </section>
 

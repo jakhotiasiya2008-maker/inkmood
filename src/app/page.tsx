@@ -65,6 +65,20 @@ const HARRY_POTTER_BOOK: Book = {
   },
 };
 
+const CHRISTMAS_CAROL_BOOK: Book = {
+  id: "ol-OL32466W",
+  open_library_key: "OL32466W",
+  title: "A Christmas Carol",
+  author: "Charles Dickens",
+  cover_url: "https://covers.openlibrary.org/b/id/12875748-L.jpg",
+  total_pages: 104,
+  first_publish_year: 1843,
+  metadata: {
+    genre: "Classics",
+    tags: ["classics", "christmas", "winter", "london"],
+  },
+};
+
 // Exact A-Z order left to right across the single top shelf
 const ORDERED_GENRES: GenreSpine[] = [
   { id: "adventure", label: "Adventure", subject: "adventure", color: "#66281c", width: 52, height: 236 },
@@ -268,6 +282,13 @@ export default function InkmoodLandingPage() {
             b.title.toLowerCase().includes("sorcerer's stone")
         );
         setGenreBooks(hasHp ? fetched : [HARRY_POTTER_BOOK, ...fetched]);
+      } else if (genre.id === "classics") {
+        const hasCc = fetched.some(
+          (b) =>
+            b.open_library_key === CHRISTMAS_CAROL_BOOK.open_library_key ||
+            b.title.toLowerCase().includes("christmas carol")
+        );
+        setGenreBooks(hasCc ? fetched : [CHRISTMAS_CAROL_BOOK, ...fetched]);
       } else {
         setGenreBooks(fetched);
       }
@@ -315,10 +336,18 @@ export default function InkmoodLandingPage() {
       const alreadyHasHp = fetchedRaw.some(
         (b) => b.open_library_key === HARRY_POTTER_BOOK.open_library_key
       );
-      const found =
+      let found =
         wantsHp && !alreadyHasHp
           ? [HARRY_POTTER_BOOK, ...fetchedRaw]
           : fetchedRaw;
+      const wantsCc =
+        qLower.includes("christmas carol") || qLower.includes("scrooge");
+      const alreadyHasCc = found.some(
+        (b) => b.open_library_key === CHRISTMAS_CAROL_BOOK.open_library_key
+      );
+      if (wantsCc && !alreadyHasCc) {
+        found = [CHRISTMAS_CAROL_BOOK, ...found];
+      }
       setSearchResults(found);
 
       // Fetch similar books by top result's author & subject, without duplicates

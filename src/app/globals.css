@@ -750,6 +750,124 @@ body {
   }
 }
 
+/* ============================================================
+   EDITORIAL OVERVIEW — VINTAGE LITERARY MAGAZINE (~5s SEQUENCE)
+   ============================================================ */
+
+.ed-double-rule {
+  height: 5px;
+  border-top: 1.5px solid #4a2c18;
+  border-bottom: 1px solid #4a2c18;
+  width: 100%;
+  transform-origin: left center;
+}
+
+.ed-dropcap::first-letter {
+  float: left;
+  font-size: 3.1em;
+  line-height: 0.78;
+  padding-right: 7px;
+  padding-top: 3px;
+  font-weight: 600;
+  color: #6b2d38;
+}
+
+.ed-cols {
+  column-count: 1;
+  column-gap: 20px;
+}
+
+@media (min-width: 700px) {
+  .ed-cols {
+    column-count: 2;
+  }
+}
+
+@keyframes edFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes edDraw {
+  from { transform: scaleX(0); opacity: 0.25; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes edRise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ed-anim-fade {
+  animation: edFade 0.6s ease both;
+}
+
+.ed-anim-draw {
+  animation: edDraw 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ed-anim-rise {
+  animation: edRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* When already played, skipped by click, or reduced motion -> instant */
+.ed-skip .ed-anim-fade,
+.ed-skip .ed-anim-draw,
+.ed-skip .ed-anim-rise {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-anim-fade,
+  .ed-anim-draw,
+  .ed-anim-rise {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .ed-snow,
+  .ed-flame {
+    animation: none !important;
+  }
+}
+
+@keyframes edSnowFall {
+  0% { transform: translateY(-10px) translateX(0); opacity: 0; }
+  15% { opacity: 0.75; }
+  85% { opacity: 0.65; }
+  100% { transform: translateY(170px) translateX(14px); opacity: 0; }
+}
+
+.ed-snow {
+  position: absolute;
+  top: 0;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 9999px;
+  background: rgba(255, 250, 236, 0.85);
+  box-shadow: 0 0 4px rgba(255, 248, 224, 0.7);
+  pointer-events: none;
+  animation: edSnowFall linear infinite;
+}
+
+@keyframes edFlameFlicker {
+  0%, 100% { opacity: 0.65; transform: scale(1) translateY(0); }
+  35% { opacity: 0.92; transform: scale(1.08, 0.95) translateY(-1px); }
+  68% { opacity: 0.58; transform: scale(0.94, 1.06) translateY(0.5px); }
+}
+
+.ed-flame {
+  position: absolute;
+  pointer-events: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 214, 118, 0.85) 0%, rgba(235, 138, 42, 0.35) 52%, transparent 76%);
+  animation: edFlameFlicker 2.4s ease-in-out infinite;
+}
+
 /* Faint vintage engraved map lines behind sepia catalogue text */
 .im-map-bg {
   background-image:
