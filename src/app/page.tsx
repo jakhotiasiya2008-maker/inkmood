@@ -51,6 +51,20 @@ interface GenreSpine {
   height: number; // px on desktop
 }
 
+const HARRY_POTTER_BOOK: Book = {
+  id: "ol-OL82563W",
+  open_library_key: "OL82563W",
+  title: "Harry Potter and the Philosopher's Stone",
+  author: "J. K. Rowling",
+  cover_url: "https://covers.openlibrary.org/b/id/15155833-M.jpg",
+  total_pages: 223,
+  first_publish_year: 1997,
+  metadata: {
+    genre: "Fantasy",
+    tags: ["fantasy", "magic", "boarding-school"],
+  },
+};
+
 // Exact A-Z order left to right across the single top shelf
 const ORDERED_GENRES: GenreSpine[] = [
   { id: "adventure", label: "Adventure", subject: "adventure", color: "#66281c", width: 52, height: 236 },
@@ -246,7 +260,17 @@ export default function InkmoodLandingPage() {
     setGenreError(null);
     try {
       const fetched = await fetchBooksBySubject(genre.subject, genre.label, 16);
-      setGenreBooks(fetched);
+      if (genre.id === "fantasy") {
+        const hasHp = fetched.some(
+          (b) =>
+            b.open_library_key === HARRY_POTTER_BOOK.open_library_key ||
+            b.title.toLowerCase().includes("philosopher's stone") ||
+            b.title.toLowerCase().includes("sorcerer's stone")
+        );
+        setGenreBooks(hasHp ? fetched : [HARRY_POTTER_BOOK, ...fetched]);
+      } else {
+        setGenreBooks(fetched);
+      }
     } catch {
       setGenreError(
         `Unable to load ${genre.label} books from Open Library.`
@@ -282,7 +306,19 @@ export default function InkmoodLandingPage() {
     setSearchError(null);
     setSimilarResults([]);
     try {
-      const found = await searchOpenLibraryBooks(trimmed);
+      const fetchedRaw = await searchOpenLibraryBooks(trimmed);
+      const qLower = trimmed.toLowerCase();
+      const wantsHp =
+        qLower.includes("harry potter") ||
+        qLower.includes("philosopher") ||
+        qLower.includes("sorcerer");
+      const alreadyHasHp = fetchedRaw.some(
+        (b) => b.open_library_key === HARRY_POTTER_BOOK.open_library_key
+      );
+      const found =
+        wantsHp && !alreadyHasHp
+          ? [HARRY_POTTER_BOOK, ...fetchedRaw]
+          : fetchedRaw;
       setSearchResults(found);
 
       // Fetch similar books by top result's author & subject, without duplicates
