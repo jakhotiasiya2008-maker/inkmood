@@ -45,14 +45,11 @@ import {
 } from "./CastSpread";
 import { TimeCapsulePage } from "./TimeCapsulePage";
 import { getBookJourneyOverview } from "@/data/overviews";
-import {
-  JourneyStoryPage,
-} from "./JourneyMapOverview";
-import {
-  COLLAGE_CHARACTERS,
-  CollageMoodRightPage,
-  CollageSketchLeftPage,
-} from "./CollageSpread";
+import { HpBlendedMapSpread } from "./HpBlendedMapSpread";
+import { MarginDoodles } from "@/data/book-doodles";
+
+const BOOK_SIZE_STEPS = [40, 50, 75, 100] as const;
+const BOOK_SIZE_KEY = "inkmood_book_size";
 
 const stopFlip = (e: React.SyntheticEvent) => e.stopPropagation();
 
@@ -235,7 +232,23 @@ export function RealOpenBook({
     "notes" | "similar" | "buy" | null
   >("notes");
   const [magnifierOpen, setMagnifierOpen] = useState(false);
-  const [zoomPct, setZoomPct] = useState(100);
+  const [zoomPct, setZoomPct] = useState<number>(() => {
+    if (typeof window === "undefined") return 100;
+    if (window.innerWidth < 700) return 100;
+    const saved = Number(window.localStorage.getItem(BOOK_SIZE_KEY));
+    return BOOK_SIZE_STEPS.includes(saved as (typeof BOOK_SIZE_STEPS)[number])
+      ? saved
+      : 100;
+  });
+  const setPersistedSize = (val: number) => {
+    setZoomPct(val);
+    if (val <= 100) setPan({ x: 0, y: 0 });
+    try {
+      window.localStorage.setItem(BOOK_SIZE_KEY, String(val));
+    } catch {
+      // Ignore storage errors
+    }
+  };
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
   const panStartRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
@@ -410,7 +423,7 @@ export function RealOpenBook({
   const record = getBookRecord(store, book);
   const theme = record.theme;
   const journeyOverview = getBookJourneyOverview(book);
-  const hpOffset = journeyOverview ? 4 : 0;
+  const hpOffset = 0;
   const spoilerMode: SpoilerMode = record.spoilerMode || "safe";
   const showSpoilerPrompt = !record.hasSetProgress || spoilerModalOpen;
   const buyUrl =
@@ -855,60 +868,13 @@ export function RealOpenBook({
           panStartRef.current = null;
         }}
       >
-        {/* Full-spread uncropped Harry Potter Overview Map (Spread 1, p. 3-4) */}
+        {/* Blended Full-Spread HP Map (Spread 1, p. 3-4) — no white margin, no box, center gutter shadow */}
         {journeyOverview && (currentPage === 2 || currentPage === 3) && (
-          <div
-            onPointerDown={(e) => {
-              if (!lensActive && zoomPct <= 100) e.stopPropagation();
-            }}
-            onTouchStart={(e) => {
-              if (!lensActive && zoomPct <= 100) e.stopPropagation();
-            }}
-            onWheel={stopFlip}
-            className="pointer-events-auto fixed inset-x-0 bottom-[58px] top-[52px] z-[170] flex items-center justify-center overflow-auto bg-[#f6ecd2] px-2 py-2"
-            style={{
-              touchAction: "pan-x pan-y pinch-zoom",
-            }}
-          >
-            <div
-              className="flex h-full w-full items-center justify-center"
-              style={{
-                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoomPct / 100})`,
-                transformOrigin: "center center",
-              }}
-            >
-              <img
-                ref={mapImgRef}
-                src="/maps/hp-overview-map.png"
-                alt="Illustrated map of Hogwarts Castle, The Great Library, Stone Bridge, Boathouse, Hagrid's Hut, The Owlery, and the side panel describing Harry Potter, Hermione Granger, and Ron Weasley"
-                draggable={false}
-                className="max-h-full max-w-full object-contain select-none"
-              />
-            </div>
-
-            {/* Screen-reader text version of the right-hand side panel */}
-            <div className="sr-only">
-              <h2>Harry Potter and the Philosopher&apos;s Stone</h2>
-              <h3>The story</h3>
-              <p>
-                An overlooked boy learns he is a wizard and leaves for a school of magic, where he finds friends, lessons, and a mystery hidden inside the castle.
-              </p>
-              <h3>Platform 9 3/4</h3>
-              <p>
-                At King&apos;s Cross station in London, a hidden platform is where the school train waits.
-              </p>
-              <h3>Hogwarts</h3>
-              <p>
-                A castle school with four houses: Gryffindor, Hufflepuff, Ravenclaw and Slytherin.
-              </p>
-              <h3>The three friends</h3>
-              <ul>
-                <li>Harry Potter: Raised by his aunt and uncle. Brave, curious, loyal.</li>
-                <li>Hermione Granger: Born to non-magical parents. Clever, hard-working, loves books.</li>
-                <li>Ron Weasley: From a big wizarding family. Funny, loyal, good at chess.</li>
-              </ul>
-            </div>
-          </div>
+          <HpBlendedMapSpread
+            zoomPct={zoomPct}
+            pan={pan}
+            stopFlip={stopFlip}
+          />
         )}
 
         {/* Exact StPageFlip Stage from inkmood-page-flip.html */}
@@ -1090,239 +1056,173 @@ export function RealOpenBook({
               </tbody>
             </table>
 
-            {journeyOverview ? (
-              <JourneyStoryPage
-                stops={journeyOverview.storyStops}
-                moodItems={journeyOverview.moodItems}
-              />
-            ) : (
-              <>
-                <div className="rounded border border-[#4a2c18]/35 bg-[#f7ecd0]/75 p-3 text-[13.5px] leading-relaxed text-[#3b2a18]">
-                  <p className={descExpanded ? "" : "line-clamp-6"}>
-                    {book.metadata?.description ||
-                      "No synopsis is listed for this edition yet."}
-                  </p>
-                  {book.metadata?.description && book.metadata.description.length > 220 && (
-                    <button
-                      type="button"
-                      onClick={() => setDescExpanded((v) => !v)}
-                      className="mt-1 text-[11px] font-semibold text-[#7a1f1f] underline underline-offset-2"
-                    >
-                      {descExpanded ? "Read less" : "Read more"}
-                    </button>
-                  )}
-                  <p className="mt-2 border-t border-[#8b5a2b]/25 pt-1.5 font-mono-note text-[9.5px] uppercase tracking-[0.12em] text-[#6e5232]">
-                    Source: Open Library · Overview coming soon
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap justify-center gap-2 pt-1">
-                  {(
-                    [
-                      ["loved", "Loved"],
-                      ["liked", "Liked"],
-                      ["not_for_me", "Not for me"],
-                    ] as const
-                  ).map(([val, label]) => {
-                    const active = record.sentiment === val;
-                    return (
-                      <button
-                        key={val}
-                        type="button"
-                        onClick={() => patch({ sentiment: active ? null : val })}
-                        className={`rounded-sm border px-2.5 py-0.5 text-[11px] font-semibold transition ${
-                          active
-                            ? "border-[#4a2c18] bg-[#4a2c18] text-[#f5e7c8]"
-                            : "border-[#8b5a2b]/40 bg-[#f6ebd0]/50 text-[#4a2c18] hover:bg-[#f6ebd0]"
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
-            )}
+            <div className="rounded border border-[#4a2c18]/35 bg-[#f7ecd0]/75 p-3 text-[13.5px] leading-relaxed text-[#3b2a18]">
+              <p className={descExpanded ? "" : "line-clamp-6"}>
+                {book.metadata?.description ||
+                  (journeyOverview
+                    ? journeyOverview.storyStops[0].body
+                    : "Explore this edition through your own notes, discussions, and community reflections.")}
+              </p>
+              {book.metadata?.description && book.metadata.description.length > 220 && (
+                <button
+                  type="button"
+                  onClick={() => setDescExpanded((v) => !v)}
+                  className="mt-1 text-[11px] font-semibold text-[#7a1f1f] underline underline-offset-2"
+                >
+                  {descExpanded ? "Read less" : "Read more"}
+                </button>
+              )}
+              <p className="mt-2 border-t border-[#8b5a2b]/25 pt-1.5 font-mono-note text-[9.5px] uppercase tracking-[0.12em] text-[#6e5232]">
+                Source: Open Library
+              </p>
+            </div>
+            <MarginDoodles book={book} />
             <div className="mt-auto text-center text-[0.8em]">4</div>
           </div>
         </div>
 
-        {/* OVERVIEW CHARACTER SPREADS: Harry, Hermione & Ron scrapbook collages for HP; generic otherwise */}
-        {journeyOverview ? (
-          COLLAGE_CHARACTERS.flatMap((cfg, idx) => [
-            <div
-              key={`${cfg.id}-left`}
-              className={`im-page im-map-bg ${spreadMode ? "left" : "right"}`}
-              data-density="soft"
-            >
-              <div
-                onPointerDown={stopFlip}
-                onMouseDown={stopFlip}
-                onTouchStart={stopFlip}
-                onWheel={stopFlip}
-                className="im-page-inner gap-2"
-              >
-                <CollageSketchLeftPage
-                  config={cfg}
-                  uploadedSrc={(record.journeyImages || {})[cfg.id]}
-                  onUpload={(dataUrl) =>
-                    patch({
-                      journeyImages: {
-                        ...(record.journeyImages || {}),
-                        [cfg.id]: dataUrl,
-                      },
-                    })
-                  }
-                  onOpenCharactersTab={() => flipTo(16)}
-                  musicUrl={record.journeyMusicUrl || ""}
-                  onSaveMusicUrl={(url) => patch({ journeyMusicUrl: url })}
-                  spoilerHidden={false}
-                  pageNum={5 + idx * 2}
-                />
-              </div>
-            </div>,
-            <div
-              key={`${cfg.id}-right`}
-              className="im-page im-map-bg right"
-              data-density="soft"
-            >
-              <div
-                onPointerDown={stopFlip}
-                onMouseDown={stopFlip}
-                onTouchStart={stopFlip}
-                onWheel={stopFlip}
-                className="im-page-inner gap-2"
-              >
-                <CollageMoodRightPage
-                  config={cfg}
-                  spoilerHidden={false}
-                  pageNum={6 + idx * 2}
-                />
-              </div>
-            </div>,
-          ])
-        ) : (
-          [0, 1].map((slotIdx) => {
-            const ch = (record.characters || [])[slotIdx];
-            const hidden = ch && isAheadSpoiler(ch.spoilerPct > 0, ch.spoilerPct);
-            return (
-              <div
-                key={`meet-char-${slotIdx}`}
-                className={`im-page im-map-bg ${slotIdx === 0 ? (spreadMode ? "left" : "right") : "right"}`}
-                data-density="soft"
-              >
-                <div
-                  onPointerDown={stopFlip}
-                  onMouseDown={stopFlip}
-                  onTouchStart={stopFlip}
-                  onWheel={stopFlip}
-                  className="im-page-inner gap-3"
-                >
-                  <div className="flex items-center justify-between border-b-2 border-[#4a2c18] pb-1">
-                    <h2 className="cat-condensed text-[1.15em] font-bold uppercase tracking-[0.08em] text-[#2b1d10]">
-                      Meet the Characters
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => flipTo(12)}
-                      className="text-[11px] font-semibold text-[#7a1f1f] underline"
-                    >
-                      Add character
-                    </button>
+        {/* OVERVIEW SPREAD 2 (LEFT): BASIC INFO & SHORT ORIGINAL STORY OVERVIEW (NO CHARACTER SKETCHES) */}
+        <div
+          className={`im-page im-map-bg ${spreadMode ? "left" : "right"}`}
+          data-density="soft"
+        >
+          <div
+            onPointerDown={stopFlip}
+            onMouseDown={stopFlip}
+            onTouchStart={stopFlip}
+            onWheel={stopFlip}
+            className="im-page-inner gap-3"
+          >
+            <div className="border-b-2 border-[#4a2c18] pb-1.5">
+              <h2 className="cat-condensed text-[1.25em] font-bold uppercase tracking-[0.08em] text-[#2b1d10]">
+                About This Book
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap justify-center gap-2">
+              {(
+                [
+                  ["loved", "Loved"],
+                  ["liked", "Liked"],
+                  ["not_for_me", "Not for me"],
+                ] as const
+              ).map(([val, label]) => {
+                const active = record.sentiment === val;
+                return (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => patch({ sentiment: active ? null : val })}
+                    className={`rounded-sm border px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                      active
+                        ? "border-[#4a2c18] bg-[#4a2c18] text-[#f5e7c8]"
+                        : "border-[#8b5a2b]/40 bg-[#f6ebd0]/50 text-[#4a2c18] hover:bg-[#f6ebd0]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-2.5 text-[13.5px] leading-relaxed text-[#3b2a18]">
+              {journeyOverview ? (
+                journeyOverview.storyStops.map((stop) => (
+                  <div key={stop.id}>
+                    <h3 className="font-serif-display text-[15px] font-semibold text-[#6b2d38]">
+                      {stop.heading}
+                    </h3>
+                    <p>{stop.body}</p>
                   </div>
+                ))
+              ) : (
+                <p>
+                  {book.metadata?.description ||
+                    "A volume waiting to be explored. Record your thoughts, favorite lines, and quiet impressions across the pages ahead."}
+                </p>
+              )}
+            </div>
 
-                  {!ch ? (
-                    <div className="my-auto flex flex-col items-center justify-center rounded border border-dashed border-[#4a2c18]/40 bg-[#f7ecd0]/60 p-6 text-center">
-                      <Users className="h-7 w-7 text-[#6b2d38]/75" aria-hidden="true" />
-                      <p className="mt-2 font-serif-display text-base font-semibold text-[#2b1d10]">
-                        No character entry here yet
-                      </p>
-                      <p className="mt-1 text-[12px] italic text-[#5c462f]">
-                        Characters you add in Community appear here automatically.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => flipTo(12)}
-                        className="im-book-btn mt-3 !px-3 !py-1 !text-[12px]"
-                      >
-                        Add character
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex flex-1 flex-col items-center gap-2.5 text-center">
-                      <div className="flex h-28 w-24 items-center justify-center overflow-hidden rounded-t-full border-4 border-double border-[#4a2c18] bg-[#e5d2a7] shadow-inner">
-                        {ch.images?.[0]?.src && !hidden ? (
-                          <img
-                            src={ch.images[0].src}
-                            alt={ch.name}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <span className="font-serif-display text-2xl font-semibold text-[#4a2c18]/80">
-                            {hidden
-                              ? "?"
-                              : ch.name
-                                  .split(/\s+/)
-                                  .map((w) => w[0])
-                                  .slice(0, 2)
-                                  .join("")}
-                          </span>
-                        )}
-                      </div>
+            <div className="mt-auto">
+              <MarginDoodles book={book} />
+              <div className="pt-1 text-center text-[0.8em]">5</div>
+            </div>
+          </div>
+        </div>
 
-                      <div>
-                        <p className="cat-condensed text-[1.25em] font-bold uppercase tracking-[0.04em] text-[#2b1d10]">
-                          {hidden ? "Spoiler Character" : ch.name}{" "}
-                          {ch.isSample && (
-                            <span className="font-serif-display text-[11px] font-normal italic lowercase text-[#6e5232]">
-                              (sample)
-                            </span>
-                          )}
-                        </p>
-                        <p className={`mt-0.5 text-[12.5px] italic text-[#5c462f] ${hidden ? "blur-xs select-none" : ""}`}>
-                          {ch.roleNote}
-                        </p>
-                      </div>
+        {/* OVERVIEW SPREAD 2 (RIGHT): PLATFORM 9¾, LONDON STATION & SCHOOL HOUSES (HP) OR GENRE THEMES */}
+        <div className="im-page im-map-bg right" data-density="soft">
+          <div
+            onPointerDown={stopFlip}
+            onMouseDown={stopFlip}
+            onTouchStart={stopFlip}
+            onWheel={stopFlip}
+            className="im-page-inner gap-3"
+          >
+            <div className="border-b-2 border-[#4a2c18] pb-1.5">
+              <h2 className="cat-condensed text-[1.25em] font-bold uppercase tracking-[0.08em] text-[#2b1d10]">
+                {journeyOverview ? "Platform 9¾ & Houses" : "Themes & Margins"}
+              </h2>
+            </div>
 
-                      <div className="flex flex-wrap justify-center gap-1.5">
-                        {(ch.traits || []).slice(0, 3).map((tr) => (
-                          <span
-                            key={tr}
-                            className="rounded-sm border border-[#4a2c18]/40 bg-[#f7ecd0]/80 px-2 py-0.5 text-[11px] font-medium text-[#3b2a18]"
-                          >
-                            {tr}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="w-full rounded border border-[#4a2c18]/30 bg-[#f7ecd0]/70 p-2.5">
-                        <div className="mb-1.5 flex justify-center gap-1.5">
-                          {["#5d1f22", "#1e3d2d", "#7b5a1e", "#2b1d10"].map((sw) => (
-                            <span
-                              key={sw}
-                              aria-hidden="true"
-                              className="h-4 w-6 rounded-[1px] border border-[#4a2c18]/30"
-                              style={{ backgroundColor: sw }}
-                            />
-                          ))}
-                        </div>
-                        {ch.quotes?.[0] && (
-                          <p className={`text-[12px] italic text-[#3b2a18] ${hidden ? "blur-xs select-none" : ""}`}>
-                            “{ch.quotes[0]}”
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="mt-auto text-center text-[0.8em]">
-                    {slotIdx === 0 ? 5 : 6}
-                  </div>
+            {journeyOverview ? (
+              <div className="space-y-3 text-[13.5px] leading-relaxed text-[#3b2a18]">
+                <div>
+                  <h3 className="font-serif-display text-[15px] font-semibold text-[#6b2d38]">
+                    The London Station
+                  </h3>
+                  <p>
+                    Hidden between two ordinary brick platforms at King&apos;s Cross waits a brass-lined steam train bound north through hills, mist, and turning autumn leaves.
+                  </p>
+                </div>
+                <div>
+                  <h3 className="font-serif-display text-[15px] font-semibold text-[#6b2d38]">
+                    The Four School Houses
+                  </h3>
+                  <ul className="mt-1 space-y-1 text-[13px]">
+                    <li>
+                      <strong className="text-[#6b2d38]">Gryffindor</strong> — steady courage, warmth, and nerve.
+                    </li>
+                    <li>
+                      <strong className="text-[#7b5a1e]">Hufflepuff</strong> — patience, fairness, and quiet loyalty.
+                    </li>
+                    <li>
+                      <strong className="text-[#23334c]">Ravenclaw</strong> — curiosity, wit, and love of learning.
+                    </li>
+                    <li>
+                      <strong className="text-[#1f4a3c]">Slytherin</strong> — ambition, poise, and resourcefulness.
+                    </li>
+                  </ul>
                 </div>
               </div>
-            );
-          })
-        )}
+            ) : (
+              <div className="space-y-3 text-[13.5px] leading-relaxed text-[#3b2a18]">
+                <p>
+                  Filed under{" "}
+                  <strong>{book.metadata?.genre || "Fiction"}</strong>.
+                  Keep this spread for quiet first impressions as you move through the book.
+                </p>
+                {(book.metadata?.tags || []).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {(book.metadata?.tags || []).map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-sm border border-[#4a2c18]/35 bg-[#f7ecd0]/75 px-2.5 py-0.5 text-[11px] font-medium capitalize text-[#3b2a18]"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="mt-auto">
+              <MarginDoodles book={book} />
+              <div className="pt-1 text-center text-[0.8em]">6</div>
+            </div>
+          </div>
+        </div>
 
         {/* OVERVIEW SPREAD 3 (LEFT): MY NOTES & QUOTES */}
         <div
@@ -2218,26 +2118,43 @@ export function RealOpenBook({
         </div>
       )}
 
-      {/* Exact Bottom Nav from inkmood-page-flip.html */}
+      {/* Bottom Nav + Always-Reachable Book Size Slider (40%, 50%, 75%, Full screen) */}
       <nav
         onPointerDown={stopFlip}
         onMouseDown={stopFlip}
         onTouchStart={stopFlip}
-        className="fixed inset-x-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-[180] flex justify-center gap-2.5"
+        className="fixed inset-x-0 bottom-[calc(10px+env(safe-area-inset-bottom,0px))] z-[180] flex flex-wrap items-center justify-center gap-2 px-2"
       >
-        <button type="button" onClick={flipPrev} className="im-book-btn">
+        <button type="button" onClick={flipPrev} className="im-book-btn !px-3 !py-1.5 !text-[13px]">
           Previous
         </button>
-        <button
-          type="button"
-          onClick={toggleFullscreen}
-          className="im-book-btn"
-        >
-          {isFullscreen ? "Exit full" : "Full screen"}
-        </button>
-        <button type="button" onClick={flipNext} className="im-book-btn">
+        <button type="button" onClick={flipNext} className="im-book-btn !px-3 !py-1.5 !text-[13px]">
           Next
         </button>
+        <div
+          role="group"
+          aria-label="Book size"
+          className="inline-flex items-center gap-1 rounded border border-[#a57c46] bg-[#3b2415] px-2 py-1 text-[11px] text-[#f3e4bd]"
+        >
+          {BOOK_SIZE_STEPS.map((step) => {
+            const active = zoomPct === step;
+            return (
+              <button
+                key={step}
+                type="button"
+                onClick={() => setPersistedSize(step)}
+                aria-pressed={active}
+                className={`rounded px-1.5 py-0.5 font-mono-note text-[10.5px] transition ${
+                  active
+                    ? "bg-[#6b2d38] font-bold text-[#f8ecd2]"
+                    : "hover:bg-[#5b3820]"
+                }`}
+              >
+                {step === 100 ? "Full" : `${step}%`}
+              </button>
+            );
+          })}
+        </div>
       </nav>
     </div>
   );
