@@ -156,6 +156,33 @@ export interface BookBlogPost {
   createdAt: string;
 }
 
+export type PageNoteFeeling =
+  | "Changed me"
+  | "This is the title"
+  | "I cried"
+  | "I smiled"
+  | "I'm furious";
+
+export interface PageNoteReply {
+  id: string;
+  author: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface PageNote {
+  id: string;
+  pageNumber: number;
+  feeling: PageNoteFeeling;
+  note: string;
+  author: string;
+  meTooCount: number;
+  meTooByMe?: boolean;
+  replies: PageNoteReply[];
+  isSample?: boolean;
+  createdAt: string;
+}
+
 export interface BookRecord {
   status: ReadingShelfStatus;
   theme: BookColorTheme;
@@ -171,6 +198,7 @@ export interface BookRecord {
   timeCapsules?: TimeCapsuleEntry[];
   soundtrack?: BookSoundtrackItem[];
   blogs?: BookBlogPost[];
+  pageNotes?: PageNote[];
   journeyImages?: Record<string, string>;
   journeyMusicUrl?: string;
   dateStarted?: string;

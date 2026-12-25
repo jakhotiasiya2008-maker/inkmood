@@ -26,7 +26,7 @@ import {
 import { BookCover } from "@/components/BookCover";
 import { BookPullAnimation } from "@/components/BookPullAnimation";
 import { GenreShelfView } from "@/components/GenreShelfView";
-import { RealOpenBook } from "@/components/RealOpenBook";
+import { MinimalOpenBook } from "@/components/MinimalOpenBook";
 import {
   ensureBookRecord,
   getBookRecord,
@@ -757,9 +757,9 @@ export default function InkmoodLandingPage() {
         />
       )}
 
-      {/* Existing Full-Screen StPageFlip Open Book */}
+      {/* Minimal Full-Screen StPageFlip Open Book */}
       {activeBook && store && (
-        <RealOpenBook
+        <MinimalOpenBook
           book={activeBook}
           store={store}
           onUpdateRecord={handleUpdateRecord}

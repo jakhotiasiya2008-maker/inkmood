@@ -635,6 +635,37 @@ body {
   }
 }
 
+/* ============================================================
+   MINIMAL OPEN BOOK — ONE EVEN PAPER, SOFT GUTTER, QUIET SPACE
+   ============================================================ */
+
+.mb-page {
+  background-color: #f2e6cc;
+  color: #241b13;
+  font-family: var(--font-eb-garamond), "EB Garamond", Georgia, serif;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.mb-page.left {
+  box-shadow: inset -18px 0 28px -18px rgba(48, 30, 14, 0.16);
+}
+
+.mb-page.right {
+  box-shadow: inset 18px 0 28px -18px rgba(48, 30, 14, 0.16);
+}
+
+.mb-page-inner {
+  height: 100%;
+  box-sizing: border-box;
+  padding: clamp(28px, 5vh, 56px) clamp(24px, 9%, 72px) clamp(22px, 4vh, 40px);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  font-size: clamp(16px, 2.05vh, 19px);
+  line-height: 1.55;
+}
+
 /* Faint vintage engraved map lines behind sepia catalogue text */
 .im-map-bg {
   background-image:
