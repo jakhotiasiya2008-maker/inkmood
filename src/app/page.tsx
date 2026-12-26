@@ -27,6 +27,10 @@ import { BookCover } from "@/components/BookCover";
 import { BookPullAnimation } from "@/components/BookPullAnimation";
 import { GenreShelfView } from "@/components/GenreShelfView";
 import { MinimalOpenBook } from "@/components/MinimalOpenBook";
+import { UpdatedOpenBook } from "@/components/update/UpdatedOpenBook";
+import { PersonalizedBookshelf } from "@/components/PersonalizedBookshelf";
+import { BRAND_NAME } from "@/lib/brand";
+import { USE_UPDATE } from "@/lib/feature-flags";
 import {
   ensureBookRecord,
   getBookRecord,
@@ -165,6 +169,10 @@ export default function InkmoodLandingPage() {
   const [animBook, setAnimBook] = useState<Book | null>(null);
   const [animDir, setAnimDir] = useState<"open" | "close">("open");
   const [removedUndo, setRemovedUndo] = useState<RemovedUndo | null>(null);
+  const [readingPromptBook, setReadingPromptBook] = useState<Book | null>(null);
+  const [startUnit, setStartUnit] = useState<"chapter" | "page">("chapter");
+  const [startPageInput, setStartPageInput] = useState("");
+  const [startTotalInput, setStartTotalInput] = useState("");
 
   useEffect(() => {
     setStore(loadLibraryStore());
@@ -256,6 +264,81 @@ export default function InkmoodLandingPage() {
     }
     setAnimDir("open");
     setAnimBook(book);
+  };
+
+  const handleAddToReading = (book: Book) => {
+    if (!store) return;
+    const updated = ensureBookRecord(store, book);
+    const prev = getBookRecord(updated, book);
+    updated.records[book.open_library_key] = {
+      ...prev,
+      status: "reading",
+      dnf: false,
+      spoilerMode: prev.spoilerMode || "safe",
+      progress: {
+        ...prev.progress,
+        updatedAt: new Date().toISOString(),
+      },
+    };
+    setStore(updated);
+    saveLibraryStore(updated);
+    setStartUnit(prev.trackBy === "page" ? "page" : "chapter");
+    if (prev.trackBy === "page") {
+      setStartPageInput(prev.progress.currentPage > 0 ? String(prev.progress.currentPage) : "");
+      setStartTotalInput(
+        prev.progress.totalPages > 0
+          ? String(prev.progress.totalPages)
+          : book.total_pages
+          ? String(book.total_pages)
+          : ""
+      );
+    } else {
+      setStartPageInput(prev.currentChapter ? String(prev.currentChapter) : "");
+      setStartTotalInput(prev.chapterCount ? String(prev.chapterCount) : "10");
+    }
+    setReadingPromptBook(book);
+  };
+
+  const handleConfirmStartReading = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!store || !readingPromptBook) return;
+    const b = readingPromptBook;
+    const updated = ensureBookRecord(store, b);
+    const prev = getBookRecord(updated, b);
+    if (startUnit === "chapter") {
+      const totalCh = Math.max(1, Number(startTotalInput) || prev.chapterCount || 10);
+      const currCh = Math.max(0, Math.min(totalCh, Number(startPageInput) || 0));
+      updated.records[b.open_library_key] = {
+        ...prev,
+        trackBy: "chapter",
+        currentChapter: currCh,
+        chapterCount: totalCh,
+        status: currCh >= totalCh ? "finished" : "reading",
+        spoilerMode: "safe",
+        hasSetProgress: true,
+        progress: { ...prev.progress, updatedAt: new Date().toISOString() },
+      };
+    } else {
+      const total = Math.max(1, Number(startTotalInput) || prev.progress.totalPages || b.total_pages || 300);
+      const curr = Math.max(0, Math.min(total, Number(startPageInput) || 0));
+      updated.records[b.open_library_key] = {
+        ...prev,
+        trackBy: "page",
+        status: curr >= total ? "finished" : "reading",
+        spoilerMode: "safe",
+        hasSetProgress: true,
+        progress: {
+          currentPage: curr,
+          totalPages: total,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+    }
+    setStore(updated);
+    saveLibraryStore(updated);
+    setReadingPromptBook(null);
+    setAnimDir("open");
+    setAnimBook(b);
   };
 
   const handleCloseBook = () => {
@@ -481,7 +564,7 @@ export default function InkmoodLandingPage() {
           <div
             className="im-wood-case !max-w-[960px]"
             role="navigation"
-            aria-label="Inkmood genre bookcase"
+            aria-label={`${BRAND_NAME} genre bookcase`}
           >
             <div className="carved-vine-crown" aria-hidden="true">
               <span className="carved-rosette left-2" />
@@ -576,6 +659,7 @@ export default function InkmoodLandingPage() {
           onHome={handleGoHome}
           onOpenBook={handleOpenBook}
           onToggleSave={handleToggleSave}
+          onAddToReading={handleAddToReading}
           isSaved={isSaved}
         />
       )}
@@ -593,6 +677,7 @@ export default function InkmoodLandingPage() {
             onHome={handleGoHome}
             onOpenBook={handleOpenBook}
             onToggleSave={handleToggleSave}
+            onAddToReading={handleAddToReading}
             isSaved={isSaved}
           />
           {!searchLoading && !searchError && similarResults.length > 0 && (
@@ -606,6 +691,7 @@ export default function InkmoodLandingPage() {
               onHome={handleGoHome}
               onOpenBook={handleOpenBook}
               onToggleSave={handleToggleSave}
+              onAddToReading={handleAddToReading}
               isSaved={isSaved}
             />
           )}
@@ -639,6 +725,7 @@ export default function InkmoodLandingPage() {
                     ["all", "All"],
                     ["want_to_read", "Want to Read"],
                     ["reading", "Reading"],
+                    ["paused", "Paused"],
                     ["finished", "Finished"],
                   ] as const
                 ).map(([val, label]) => (
@@ -664,7 +751,7 @@ export default function InkmoodLandingPage() {
                 onClick={() => setListView((v) => !v)}
                 className="min-h-[38px] rounded-[2px] border border-[#b58b42]/45 px-3 text-xs text-[#e9d8b6]"
               >
-                {listView ? "Grid View" : "List View"}
+                {listView ? "Shelf View" : "List View"}
               </button>
             )}
           </div>
@@ -691,7 +778,14 @@ export default function InkmoodLandingPage() {
             </div>
           )}
 
-          {listItems.length > 0 && (
+          {listItems.length > 0 && mode === "available" && !listView && (
+            <PersonalizedBookshelf
+              books={listItems}
+              onOpenBook={handleOpenBook}
+            />
+          )}
+
+          {listItems.length > 0 && (mode !== "available" || listView) && (
             <ul
               className={
                 listView
@@ -786,14 +880,116 @@ export default function InkmoodLandingPage() {
         />
       )}
 
-      {/* Minimal Full-Screen StPageFlip Open Book */}
+      {/* Compact page prompt when adding a book to Reading */}
+      {readingPromptBook && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Set reading page for ${readingPromptBook.title}`}
+          className="fixed inset-0 z-[220] flex items-center justify-center bg-black/65 p-4"
+        >
+          <form
+            onSubmit={handleConfirmStartReading}
+            className="w-full max-w-sm space-y-4 rounded-[4px] border border-[#c9a45c]/60 bg-[#22140c] p-5 text-[#f5ebd6] shadow-2xl"
+          >
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.2em] text-[#f2cf83]">
+                Added to Reading · Shield: SAFE
+              </p>
+              <h2 className="mt-1 font-serif-display text-xl font-semibold">
+                {readingPromptBook.title}
+              </h2>
+              <p className="mt-0.5 text-xs italic text-[#cbb691]">
+                Track by chapter (default) or page so later spoilers stay hidden.
+              </p>
+            </div>
+            <div className="flex gap-1.5">
+              {(["chapter", "page"] as const).map((u) => (
+                <button
+                  key={u}
+                  type="button"
+                  aria-pressed={startUnit === u}
+                  onClick={() => {
+                    setStartUnit(u);
+                    setStartPageInput("");
+                    setStartTotalInput(u === "chapter" ? "10" : String(readingPromptBook.total_pages || 300));
+                  }}
+                  className={`flex-1 rounded-[2px] border px-2 py-1 text-xs font-semibold uppercase ${
+                    startUnit === u
+                      ? "border-[#c28e97] bg-[#6b2d38] text-[#fdf5e6]"
+                      : "border-[#a57c46]/40 bg-[#170e08] text-[#d6c2a2]"
+                  }`}
+                >
+                  {u}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <label className="block">
+                <span className="text-xs text-[#d6c2a2]">
+                  {startUnit === "chapter" ? "Current chapter" : "Current page"}
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={startPageInput}
+                  onChange={(e) => setStartPageInput(e.target.value)}
+                  placeholder="0"
+                  className="mt-1 w-full rounded-[2px] border border-[#a57c46]/50 bg-[#170e08] px-2.5 py-1.5 text-[#f5ebd6] outline-none focus:border-[#f2cf83]"
+                />
+              </label>
+              <label className="block">
+                <span className="text-xs text-[#d6c2a2]">
+                  {startUnit === "chapter" ? "Total chapters" : "Total pages"}
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  inputMode="numeric"
+                  value={startTotalInput}
+                  onChange={(e) => setStartTotalInput(e.target.value)}
+                  placeholder={startUnit === "chapter" ? "10" : "300"}
+                  className="mt-1 w-full rounded-[2px] border border-[#a57c46]/50 bg-[#170e08] px-2.5 py-1.5 text-[#f5ebd6] outline-none focus:border-[#f2cf83]"
+                />
+              </label>
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setReadingPromptBook(null)}
+                className="rounded-[2px] border border-[#a57c46]/45 px-3 py-1.5 text-xs text-[#e6d5b2]"
+              >
+                Skip for now
+              </button>
+              <button
+                type="submit"
+                className="rounded-[2px] border border-[#c28e97] bg-[#6b2d38] px-4 py-1.5 text-xs font-semibold text-[#fdf5e6] hover:bg-[#7d3542]"
+              >
+                Save &amp; Open
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Open Book switched cleanly by single USE_UPDATE flag (all original code & data preserved) */}
       {activeBook && store && (
-        <MinimalOpenBook
-          book={activeBook}
-          store={store}
-          onUpdateRecord={handleUpdateRecord}
-          onClose={handleCloseBook}
-        />
+        USE_UPDATE ? (
+          <UpdatedOpenBook
+            book={activeBook}
+            store={store}
+            onUpdateRecord={handleUpdateRecord}
+            onClose={handleCloseBook}
+          />
+        ) : (
+          <MinimalOpenBook
+            book={activeBook}
+            store={store}
+            onUpdateRecord={handleUpdateRecord}
+            onClose={handleCloseBook}
+          />
+        )
       )}
     </div>
   );

@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, Lamp, Library, Sun } from "lucide-react";
+import { BRAND_NAME } from "@/lib/brand";
 import { useInkmood } from "./InkmoodProvider";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -21,7 +22,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
             <div>
               <span className="font-serif-display block text-2xl font-semibold leading-none tracking-tight">
-                Inkmood
+                {BRAND_NAME}
               </span>
               <span className="text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
                 Private Library

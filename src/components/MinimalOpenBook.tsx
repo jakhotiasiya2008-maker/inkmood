@@ -30,9 +30,9 @@ const FEELINGS: PageNoteFeeling[] = [
 ];
 
 const TABS = [
-  { page: 0, label: "Overview" },
-  { page: 2, label: "Reviews" },
-  { page: 4, label: "Community" },
+  { page: 1, label: "Overview" },
+  { page: 3, label: "Reviews" },
+  { page: 5, label: "Community" },
 ] as const;
 
 const SAMPLE_REVIEWS: BookReview[] = [
@@ -112,10 +112,15 @@ export function MinimalOpenBook({
 
   const [currentPage, setCurrentPage] = useState(0);
   const [spreadMode, setSpreadMode] = useState(true);
+  const [coverBroken, setCoverBroken] = useState(false);
+  const [editorialStarted, setEditorialStarted] = useState<boolean>(() =>
+    playedEditorialBooks.has(book.open_library_key)
+  );
   const [workDescription, setWorkDescription] = useState<string | null>(null);
   const [editorialInstant, setEditorialInstant] = useState<boolean>(() =>
     playedEditorialBooks.has(book.open_library_key)
   );
+  const rimRef = useRef<HTMLDivElement>(null);
 
   const record = getBookRecord(store, book);
   const [pageDraft, setPageDraft] = useState<string>(
@@ -182,8 +187,9 @@ export function MinimalOpenBook({
     };
   }, [book.open_library_key, book.metadata?.description]);
 
-  // Keep drafts synced when switching books & mark editorial sequence played once per visit
+  // Reset per-book state & preload Overview/cover artwork immediately
   useEffect(() => {
+    setCoverBroken(false);
     setPageDraft(
       record.progress.currentPage > 0 ? String(record.progress.currentPage) : ""
     );
@@ -192,8 +198,19 @@ export function MinimalOpenBook({
     );
     const alreadyPlayed = playedEditorialBooks.has(book.open_library_key);
     setEditorialInstant(alreadyPlayed);
-    if (!alreadyPlayed) {
-      playedEditorialBooks.add(book.open_library_key);
+    setEditorialStarted(alreadyPlayed);
+
+    // Preload next spread images before user flips open
+    if (book.cover_url) {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = book.cover_url;
+    }
+    const ed = getEditorialOverview(book, book.metadata?.description);
+    if (ed.wideImage?.src) {
+      const edImg = new Image();
+      edImg.decoding = "async";
+      edImg.src = ed.wideImage.src;
     }
   }, [book.open_library_key]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -242,21 +259,40 @@ export function MinimalOpenBook({
       height: h,
       size: "fixed",
       usePortrait: true,
-      showCover: false,
+      showCover: true,
       drawShadow: true,
-      maxShadowOpacity: 0.45,
+      maxShadowOpacity: 0.35,
       flippingTime: reducedMotion ? 1 : 950,
       mobileScrollSupport: false,
       startPage: Math.min(currentRef.current, leaves.length - 1),
     });
 
     pf.loadFromHTML(leaves);
+
+    // Clear flipping guard on rebuild so animations are never left stuck paused
+    rimRef.current?.classList.remove("mb-flipping");
+
+    // Toggle .mb-flipping directly on DOM (zero React re-render during curl!)
+    pf.on("changeState", (e) => {
+      const state = String(e.data);
+      const flipping = state === "flipping" || state === "user_fold" || state === "fold_corner";
+      rimRef.current?.classList.toggle("mb-flipping", flipping);
+    });
+
     pf.on("flip", (e) => {
       const idx = Number(e.data);
       if (!Number.isNaN(idx)) {
         currentRef.current = idx;
         setCurrentPage(idx);
+        // Start Overview animation only AFTER the cover finishes turning open
+        if (idx >= 1 && !playedEditorialBooks.has(book.open_library_key)) {
+          playedEditorialBooks.add(book.open_library_key);
+          setEditorialStarted(true);
+          // On single-page phone view, show both Overview pages right away so Page 2 is never blank
+          if (!spread) setEditorialInstant(true);
+        }
       }
+      rimRef.current?.classList.remove("mb-flipping");
     });
 
     flipRef.current = pf;
@@ -457,7 +493,21 @@ export function MinimalOpenBook({
     setOpenReplyId(null);
   };
 
-  const activeTabPage = currentPage >= 4 ? 4 : currentPage >= 2 ? 2 : 0;
+  const activeTabPage =
+    currentPage >= 5 ? 5 : currentPage >= 3 ? 3 : currentPage >= 1 ? 1 : -1;
+
+  // Failsafe: settle Overview entrance after ~5.4s so nothing can ever remain hidden
+  useEffect(() => {
+    if (!editorialStarted || editorialInstant) return;
+    const t = setTimeout(() => setEditorialInstant(true), 5400);
+    return () => clearTimeout(t);
+  }, [editorialStarted, editorialInstant]);
+
+  const edStateClass = !spreadMode || editorialInstant
+    ? "ed-skip"
+    : editorialStarted
+    ? ""
+    : "ed-waiting";
 
   return (
     <div
@@ -515,13 +565,71 @@ export function MinimalOpenBook({
       )}
 
       {/* Book Rim Frame around both pages */}
-      <div className="mb-rim flex min-h-0 w-full flex-1 overflow-hidden">
+      <div ref={rimRef} className="mb-rim flex min-h-0 w-full flex-1 overflow-hidden">
         <div ref={stageRef} className="h-full w-full overflow-hidden">
+          {/* PAGE 0: CLOSED FRONT COVER (shown alone on the right side when book opens) */}
+          <section
+            className="mb-page mb-cover-cloth right"
+            data-density="hard"
+          >
+            <div
+              className="flex h-full w-full flex-col items-center justify-center px-6 py-8 text-center"
+            >
+              <div
+                onPointerDown={stopFlip}
+                onPointerUp={stopFlip}
+                onMouseDown={stopFlip}
+                onMouseUp={stopFlip}
+                onClick={(e) => {
+                  stopFlip(e);
+                  if (currentRef.current === 0) flipNext();
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label={`Open ${book.title}`}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    flipNext();
+                  }
+                }}
+                className="flex max-h-[82%] cursor-pointer flex-col items-center justify-center gap-4"
+              >
+                {book.cover_url && !coverBroken ? (
+                  <div className="overflow-hidden rounded-[2px] border-2 border-[#c8a566]/55 shadow-[0_22px_40px_-14px_rgba(0,0,0,0.75)]">
+                    <img
+                      src={book.cover_url}
+                      alt={`${book.title} cover`}
+                      decoding="async"
+                      onError={() => setCoverBroken(true)}
+                      className="max-h-[54vh] w-auto max-w-[260px] object-cover sm:max-w-[300px]"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex aspect-[2/3] w-[220px] flex-col items-center justify-center rounded-[2px] border-2 border-[#c8a566]/70 bg-[#4b231e] p-6 text-center shadow-[0_22px_40px_-14px_rgba(0,0,0,0.75)] sm:w-[260px]">
+                    <div className="flex h-full w-full flex-col items-center justify-center border border-[#c8a566]/45 px-4 py-6">
+                      <p className="text-[11px] uppercase tracking-[0.22em] text-[#e0c182]/85">
+                        Inkmood Edition
+                      </p>
+                      <h1 className="mt-4 text-[26px] font-semibold leading-tight text-[#f5e6c5]">
+                        {book.title}
+                      </h1>
+                      <p className="mt-3 text-[16px] italic text-[#dfcaa0]">
+                        {book.author}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                <p className="mt-1 text-[14px] italic tracking-[0.04em] text-[#e2cba0]/85">
+                  Click the cover or press Next to open
+                </p>
+              </div>
+            </div>
+          </section>
+
           {/* PAGE 1 (LEFT): EDITORIAL OVERVIEW — MASTHEAD, DOUBLE RULES, TITLE, 2-COL DROP CAP, WIDE ART */}
           <section
-            className={`mb-page ${spreadMode ? "left" : "right"} ${
-              editorialInstant ? "ed-skip" : ""
-            }`}
+            className={`mb-page ${spreadMode ? "left" : "right"} ${edStateClass}`}
             data-density="soft"
             onClick={skipEditorial}
           >
@@ -589,7 +697,8 @@ export function MinimalOpenBook({
                       <img
                         src={editorial.wideImage.src}
                         alt={editorial.wideImage.alt}
-                        className="h-full w-full object-cover object-center opacity-95 sepia-[0.14]"
+                        decoding="async"
+                        className="h-full w-full object-cover object-center"
                       />
                       {editorial.wideImage.hasCandleOrWindow && (
                         <>
@@ -655,7 +764,7 @@ export function MinimalOpenBook({
 
           {/* PAGE 2 (RIGHT): EDITORIAL OVERVIEW — YOU'LL LIKE THIS IF, DOUBLE RULE, SAMPLE QUOTE, SEALED NOTE, STATUS */}
           <section
-            className={`mb-page right ${editorialInstant ? "ed-skip" : ""}`}
+            className={`mb-page right ${edStateClass}`}
             data-density="soft"
             onClick={skipEditorial}
           >
@@ -718,7 +827,7 @@ export function MinimalOpenBook({
                 {/* 4d. Tilted sealed note slip near the end */}
                 <button
                   type="button"
-                  onClick={() => flipTo(4)}
+                  onClick={() => flipTo(5)}
                   className="ed-anim-rise flex w-full -rotate-[1.1deg] items-center gap-3.5 rounded-[3px] border border-[#8b6336]/45 bg-[#f7ebd1] px-4 py-3 text-left shadow-[0_10px_20px_-14px_rgba(40,22,8,0.45)] transition hover:rotate-0 hover:bg-[#fbf2dc]"
                   style={{ animationDelay: "4.15s" }}
                 >
@@ -1270,6 +1379,22 @@ export function MinimalOpenBook({
               <p className="pt-2 text-center text-[14px] text-[#5e442c]">6</p>
             </div>
           </section>
+          {/* PAGE 7: CLOSED BACK COVER (keeps showCover spread balanced) */}
+          <section
+            className="mb-page mb-cover-cloth left"
+            data-density="hard"
+          >
+            <div className="flex h-full w-full flex-col items-center justify-center px-6 py-8 text-center">
+              <div className="border border-[#c8a566]/35 px-8 py-6">
+                <p className="text-[12px] uppercase tracking-[0.26em] text-[#e0c182]/80">
+                  Inkmood
+                </p>
+                <p className="mt-2 text-[15px] italic text-[#dfcaa0]/85">
+                  Finis
+                </p>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
 
@@ -1288,9 +1413,13 @@ export function MinimalOpenBook({
           ← Previous
         </button>
         <span className="text-[14.5px] italic text-[#e5d2ab]">
-          {spreadMode
-            ? `${Math.floor(currentPage / 2) + 1} / 3`
-            : `${currentPage + 1} / 6`}
+          {currentPage === 0
+            ? "Cover"
+            : currentPage >= 7
+            ? "Back"
+            : spreadMode
+            ? `${Math.ceil(currentPage / 2)} / 3`
+            : `${currentPage} / 6`}
         </span>
         <button
           type="button"

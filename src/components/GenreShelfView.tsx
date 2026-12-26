@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, ArrowLeft, BookOpen, List, Loader2, RotateCcw } from "lucide-react";
 import type { Book } from "@/lib/types";
 
@@ -73,38 +73,79 @@ function SpineCoverLabel({
   );
 }
 
+function upgradeCoverUrl(src: string | null): string | null {
+  if (!src) return null;
+  if (src.includes("covers.openlibrary.org")) {
+    return src.replace(/-[SM]\.jpg(\?.*)?$/i, "-L.jpg$1");
+  }
+  return src;
+}
+
 function PreviewCover({
   title,
+  author,
   src,
   color,
+  large = false,
 }: {
   title: string;
+  author?: string;
   src: string | null;
   color: string;
+  large?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const resolvedSrc = upgradeCoverUrl(src);
 
-  if (!src || failed) {
+  useEffect(() => {
+    setFailed(false);
+  }, [resolvedSrc]);
+
+  if (!resolvedSrc || failed) {
     return (
       <div
         aria-hidden="true"
         style={{ backgroundColor: color }}
-        className="flex h-24 w-16 shrink-0 flex-col items-center justify-center rounded-[2px] border border-[#d7b676]/60 p-1.5 text-center text-[#f4e4bf] shadow-inner"
+        className={`flex shrink-0 flex-col items-center justify-center rounded-[2px] border border-[#d7b676]/65 text-center text-[#f4e4bf] shadow-inner ${
+          large
+            ? "aspect-[2/3] w-[180px] p-4"
+            : "h-24 w-16 p-1.5"
+        }`}
       >
-        <span className="line-clamp-3 font-serif-display text-[9px] font-semibold leading-tight">
-          {title}
-        </span>
+        <div
+          className={`flex h-full w-full flex-col items-center justify-center border border-[#d7b676]/40 ${
+            large ? "px-3 py-4" : "p-1"
+          }`}
+        >
+          <span
+            className={`font-serif-display font-semibold leading-tight ${
+              large ? "line-clamp-4 text-[16px]" : "line-clamp-3 text-[9px]"
+            }`}
+          >
+            {title}
+          </span>
+          {large && author && (
+            <span className="mt-2 line-clamp-2 text-[12px] italic text-[#dfcaa0]">
+              {author}
+            </span>
+          )}
+        </div>
       </div>
     );
   }
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={`${title} cover`}
       loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
-      className="h-24 w-16 shrink-0 rounded-[2px] border border-[#d7b676]/45 object-cover shadow-md"
+      className={
+        large
+          ? "max-h-[270px] w-[180px] shrink-0 rounded-[2px] border border-[#d7b676]/45 bg-[#120b06] object-contain shadow-lg"
+          : "h-24 w-16 shrink-0 rounded-[2px] border border-[#d7b676]/45 object-cover shadow-md"
+      }
     />
   );
 }
@@ -119,6 +160,7 @@ export function GenreShelfView({
   onHome,
   onOpenBook,
   onToggleSave,
+  onAddToReading,
   isSaved,
 }: {
   genreLabel: string;
@@ -130,14 +172,85 @@ export function GenreShelfView({
   onHome: () => void;
   onOpenBook: (book: Book) => void;
   onToggleSave: (book: Book) => void;
+  onAddToReading?: (book: Book) => void;
   isSaved: (book: Book) => boolean;
 }) {
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
+  const [previewPos, setPreviewPos] = useState<{
+    left?: number;
+    top?: number;
+    bottom?: number;
+    mobile?: boolean;
+  } | null>(null);
   const [tappedKey, setTappedKey] = useState<string | null>(null);
   const [openingKey, setOpeningKey] = useState<string | null>(null);
   const [showListView, setShowListView] = useState(false);
 
-  const currentBook = selectedBook || books[0] || null;
+  const showTimerRef = useRef<number | null>(null);
+  const hideTimerRef = useRef<number | null>(null);
+
+  const clearTimers = () => {
+    if (showTimerRef.current !== null) {
+      window.clearTimeout(showTimerRef.current);
+      showTimerRef.current = null;
+    }
+    if (hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => () => clearTimers(), []);
+
+  const computePosition = (el: HTMLElement | null) => {
+    if (typeof window === "undefined" || !el) return null;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const popW = 216;
+    const popH = 468;
+    if (vw < 640) {
+      // Phone: anchor safely to bottom edge so Open Book & Add/Remove never clip
+      return {
+        bottom: 16,
+        mobile: true,
+      };
+    }
+    const rect = el.getBoundingClientRect();
+    let left = rect.right + 12;
+    if (left + popW > vw - 12) {
+      left = Math.max(12, rect.left - popW - 12);
+    }
+    const top = Math.max(12, Math.min(vh - popH - 12, Math.round(rect.top - 12)));
+    return { left, top, mobile: false };
+  };
+
+  const scheduleShowPreview = (book: Book, el: HTMLElement, immediate = false) => {
+    clearTimers();
+    const pos = computePosition(el);
+    if (immediate) {
+      setSelectedBook(book);
+      setPreviewPos(pos);
+      return;
+    }
+    showTimerRef.current = window.setTimeout(() => {
+      setSelectedBook(book);
+      setPreviewPos(pos);
+    }, 150);
+  };
+
+  const scheduleHidePreview = () => {
+    if (showTimerRef.current !== null) {
+      window.clearTimeout(showTimerRef.current);
+      showTimerRef.current = null;
+    }
+    hideTimerRef.current = window.setTimeout(() => {
+      setSelectedBook(null);
+      setPreviewPos(null);
+      setTappedKey(null);
+    }, 180);
+  };
+
+  const currentBook = selectedBook;
   const currentColor = currentBook
     ? SPINE_PALETTE[
         deterministicHash(currentBook.open_library_key) % SPINE_PALETTE.length
@@ -313,13 +426,17 @@ export function GenreShelfView({
                         <button
                           key={book.open_library_key}
                           type="button"
-                          onMouseEnter={() => setSelectedBook(book)}
-                          onFocus={() => setSelectedBook(book)}
-                          onClick={() => {
+                          onMouseEnter={(e) => scheduleShowPreview(book, e.currentTarget)}
+                          onMouseLeave={scheduleHidePreview}
+                          onFocus={(e) => scheduleShowPreview(book, e.currentTarget, true)}
+                          onBlur={scheduleHidePreview}
+                          onClick={(e) => {
                             if (tappedKey === book.open_library_key) {
+                              clearTimers();
+                              setSelectedBook(null);
                               triggerOpen(book);
                             } else {
-                              setSelectedBook(book);
+                              scheduleShowPreview(book, e.currentTarget, true);
                               setTappedKey(book.open_library_key);
                             }
                           }}
@@ -331,6 +448,8 @@ export function GenreShelfView({
                             width: `${width}px`,
                             transform: isOpening
                               ? undefined
+                              : isActive
+                              ? `translateY(-6px)${lean ? ` rotate(${lean}deg)` : ""}`
                               : lean
                               ? `rotate(${lean}deg)`
                               : undefined,
@@ -380,13 +499,17 @@ export function GenreShelfView({
                         <button
                           key={book.open_library_key}
                           type="button"
-                          onMouseEnter={() => setSelectedBook(book)}
-                          onFocus={() => setSelectedBook(book)}
-                          onClick={() => {
+                          onMouseEnter={(e) => scheduleShowPreview(book, e.currentTarget)}
+                          onMouseLeave={scheduleHidePreview}
+                          onFocus={(e) => scheduleShowPreview(book, e.currentTarget, true)}
+                          onBlur={scheduleHidePreview}
+                          onClick={(e) => {
                             if (tappedKey === book.open_library_key) {
+                              clearTimers();
+                              setSelectedBook(null);
                               triggerOpen(book);
                             } else {
-                              setSelectedBook(book);
+                              scheduleShowPreview(book, e.currentTarget, true);
                               setTappedKey(book.open_library_key);
                             }
                           }}
@@ -398,6 +521,8 @@ export function GenreShelfView({
                             width: `${width}px`,
                             transform: isOpening
                               ? undefined
+                              : isActive
+                              ? `translateY(-6px)${lean ? ` rotate(${lean}deg)` : ""}`
                               : lean
                               ? `rotate(${lean}deg)`
                               : undefined,
@@ -436,44 +561,84 @@ export function GenreShelfView({
             ))}
           </div>
 
-          {/* Hover / First-Tap Preview Strip (Full Title, Author, Cover, Open Book, Add/Remove) */}
-          {currentBook && (
-            <div className="mx-auto mt-5 max-w-4xl px-3 sm:px-6">
-              <div className="flex flex-wrap items-center justify-between gap-4 rounded-sm border border-[#b58b42]/45 bg-[#1b1008]/95 p-4 shadow-xl">
-                <div className="flex min-w-0 items-center gap-4">
-                  <PreviewCover
-                    title={currentBook.title}
-                    src={currentBook.cover_url}
-                    color={currentColor}
-                  />
-                  <div className="min-w-0">
-                    <p className="font-mono-note text-[10px] uppercase tracking-[0.2em] text-[#cbb691]">
-                      Selected Volume
-                    </p>
-                    <p className="font-serif-display text-lg font-semibold leading-snug text-[#f7ecd2]">
-                      {currentBook.title}
-                    </p>
-                    <p className="text-xs italic text-[#d8c39b]">
-                      {currentBook.author}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
+          {/* Improved Floating Cover Preview beside the spine (~180px full uncropped cover) */}
+          {currentBook && previewPos && (
+            <div
+              role="region"
+              aria-label={`Preview: ${currentBook.title}`}
+              onMouseEnter={clearTimers}
+              onMouseLeave={scheduleHidePreview}
+              style={
+                previewPos.mobile
+                  ? {
+                      position: "fixed",
+                      left: "50%",
+                      bottom: `${previewPos.bottom ?? 16}px`,
+                      transform: "translateX(-50%)",
+                      width: "216px",
+                      maxHeight: "calc(100dvh - 32px)",
+                    }
+                  : {
+                      position: "fixed",
+                      left: `${previewPos.left}px`,
+                      top: `${previewPos.top}px`,
+                      width: "216px",
+                      maxHeight: "calc(100dvh - 24px)",
+                    }
+              }
+              className="z-[120] flex flex-col items-center gap-2.5 overflow-y-auto rounded-sm border border-[#c9a45c]/65 bg-[#1b1008]/97 p-3.5 text-center shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] transition-opacity duration-200 motion-reduce:transition-none"
+            >
+              <PreviewCover
+                title={currentBook.title}
+                author={currentBook.author}
+                src={currentBook.cover_url}
+                color={currentColor}
+                large
+              />
+              <div className="w-full min-w-0">
+                <p className="line-clamp-2 font-serif-display text-[15px] font-semibold leading-snug text-[#f7ecd2]">
+                  {currentBook.title}
+                </p>
+                <p className="mt-0.5 line-clamp-1 text-xs italic text-[#d8c39b]">
+                  {currentBook.author}
+                </p>
+              </div>
+              <div className="flex w-full flex-col gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearTimers();
+                    const b = currentBook;
+                    setSelectedBook(null);
+                    setTappedKey(null);
+                    triggerOpen(b);
+                  }}
+                  className="brass-plate min-h-[38px] w-full rounded-[2px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider"
+                >
+                  Open Book
+                </button>
+                {onAddToReading && (
                   <button
                     type="button"
-                    onClick={() => triggerOpen(currentBook)}
-                    className="brass-plate min-h-[42px] rounded-[2px] px-4 py-2 text-xs font-bold uppercase tracking-wider"
+                    onClick={() => {
+                      clearTimers();
+                      const b = currentBook;
+                      setSelectedBook(null);
+                      setTappedKey(null);
+                      onAddToReading(b);
+                    }}
+                    className="min-h-[36px] w-full rounded-[2px] border border-[#c28e97]/65 bg-[#6b2d38] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#fdf5e6] hover:bg-[#7d3542]"
                   >
-                    Open Book
+                    Add to Reading
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onToggleSave(currentBook)}
-                    className="min-h-[42px] rounded-[2px] border border-[#c9a45c]/55 px-4 py-2 text-xs uppercase tracking-wider text-[#f3e6cb] hover:bg-[#331e11]"
-                  >
-                    {isSaved(currentBook) ? "Remove" : "Add"}
-                  </button>
-                </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onToggleSave(currentBook)}
+                  className="min-h-[36px] w-full rounded-[2px] border border-[#c9a45c]/55 px-3 py-1 text-xs uppercase tracking-wider text-[#f3e6cb] hover:bg-[#331e11]"
+                >
+                  {isSaved(currentBook) ? "Remove" : "Add"}
+                </button>
               </div>
             </div>
           )}

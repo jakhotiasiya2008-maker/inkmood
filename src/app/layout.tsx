@@ -12,6 +12,7 @@ import {
   Source_Sans_3,
 } from "next/font/google";
 import "./globals.css";
+import { BRAND_NAME } from "@/lib/brand";
 import { InkmoodProvider } from "@/components/InkmoodProvider";
 import { AppShell } from "@/components/AppShell";
 
@@ -81,7 +82,7 @@ const sourceSans = Source_Sans_3({
 });
 
 export const metadata: Metadata = {
-  title: "Inkmood — Mood boards & discussions for book lovers",
+  title: `${BRAND_NAME} — Mood boards & discussions for book lovers`,
   description:
     "Pick your current read, craft a mood board for it, share it with fellow readers, and discuss every chapter without spoilers.",
 };

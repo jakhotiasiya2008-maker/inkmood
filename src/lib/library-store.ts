@@ -1,7 +1,7 @@
 import type { Book } from "./types";
 import { SAMPLE_BOOKS } from "./sample-data";
 
-export type ReadingShelfStatus = "want_to_read" | "reading" | "finished";
+export type ReadingShelfStatus = "want_to_read" | "reading" | "paused" | "finished";
 
 export interface BookColorTheme {
   id: string;
@@ -44,13 +44,25 @@ export interface DiscussionThread {
   replies: DiscussionReply[];
 }
 
+export interface BookReviewCraftRatings {
+  plot?: number;
+  characters?: number;
+  writing?: number;
+  ending?: number;
+}
+
 export interface BookReview {
   id: string;
   author: string;
-  rating: number; // 1..5
+  rating: number; // 0..5 (supports half stars: 0.5, 1.5, ...)
+  craftRatings?: BookReviewCraftRatings;
+  reactions?: string[];
   body: string;
   spoiler: boolean;
   spoilerPct?: number;
+  tagKind?: "chapter" | "page";
+  tagValue?: number;
+  isEnding?: boolean;
   isSample?: boolean;
   createdAt: string;
 }
@@ -108,11 +120,39 @@ export interface CharacterMeters {
   redFlags: number; // 0..5
 }
 
+export type AestheticFilter =
+  | "none"
+  | "dark_red"
+  | "sepia"
+  | "bw"
+  | "candlelight";
+
+export interface AestheticTile {
+  imageKey: string; // IndexedDB key OR static /public path
+  isStatic?: boolean;
+  sourceLabel?: string;
+  zoom: number; // 1..2.5
+  offsetX: number; // -50..50 (%)
+  offsetY: number; // -50..50 (%)
+}
+
+export interface CharacterAesthetic {
+  id: string;
+  creatorName: string;
+  centreText: string;
+  centreTheme: "cream" | "dark_red";
+  filter: AestheticFilter;
+  tiles: Array<AestheticTile | null>; // length 8 (outer tiles around centre)
+  createdAt: string;
+}
+
 export interface CharacterRecord {
   id: string;
   name: string;
   roleNote: string;
   spoilerPct: number; // hides name/content when reader is behind in Safe/Peek mode
+  alignment?: "good" | "bad" | "complex";
+  aesthetics?: CharacterAesthetic[];
   isSample?: boolean;
   sampleVotes: { hero: number; villain: number; misunderstood: number };
   myInitialVote: CharacterVerdict | null;
@@ -143,6 +183,8 @@ export interface BookSoundtrackItem {
   id: string;
   title: string;
   spotifyUrl: string;
+  chapter?: number; // optional: link song to a specific chapter
+  officialSource?: string; // only label as official when a source URL/note is given
   upvotes: number;
   createdAt: string;
 }
@@ -183,6 +225,87 @@ export interface PageNote {
   createdAt: string;
 }
 
+export interface ChapterCommentReply {
+  id: string;
+  author: string;
+  body: string;
+  tagKind?: "chapter" | "page";
+  tagValue?: number;
+  isEnding?: boolean;
+  createdAt: string;
+}
+
+export interface ChapterComment {
+  id: string;
+  author: string;
+  body: string;
+  spoiler: boolean;
+  pageNumber?: number;
+  tagKind?: "chapter" | "page";
+  tagValue?: number;
+  isEnding?: boolean;
+  isSample?: boolean;
+  createdAt: string;
+  replies: ChapterCommentReply[];
+}
+
+export interface BookDebateSide {
+  id: string;
+  label: string;
+  votes: number;
+}
+
+export interface BookDebate {
+  id: string;
+  prompt: string;
+  sides: BookDebateSide[];
+  myVoteSideId: string | null;
+  isSample?: boolean;
+  createdAt: string;
+}
+
+export type MementoKind = "quote" | "note" | "thought" | "keepsake";
+
+export interface MementoEntry {
+  id: string;
+  kind: MementoKind;
+  body: string;
+  page?: number;
+  isPrivate: boolean;
+  createdAt: string;
+}
+
+export interface InlineComment {
+  id: string;
+  author: string;
+  body: string;
+  tagKind?: "chapter" | "page";
+  tagValue?: number;
+  isEnding?: boolean;
+  createdAt: string;
+}
+
+export interface BeforeYouReadQuestionState {
+  counts: Record<string, number>;
+  myAnswer: string | null;
+  source?: string;
+}
+
+export interface BeforeYouReadData {
+  happyEnding: BeforeYouReadQuestionState;
+  thirdPartyRift: BeforeYouReadQuestionState;
+  cliffhanger: BeforeYouReadQuestionState;
+}
+
+export interface BookReflection {
+  feeling?: string;
+  happyEnding?: string;
+  thirdPartyRift?: string;
+  cliffhanger?: string;
+  skipped?: boolean;
+  savedAt: string;
+}
+
 export interface BookRecord {
   status: ReadingShelfStatus;
   theme: BookColorTheme;
@@ -199,10 +322,30 @@ export interface BookRecord {
   soundtrack?: BookSoundtrackItem[];
   blogs?: BookBlogPost[];
   pageNotes?: PageNote[];
+  chapterCount?: number;
+  currentChapter?: number;
+  trackBy?: "chapter" | "page";
+  chapterComments?: Record<number, ChapterComment[]>;
+  debates?: BookDebate[];
+  mementos?: MementoEntry[];
+  readerSummary?: string;
+  beforeYouRead?: BeforeYouReadData;
+  reflection?: BookReflection;
+  inlineComments?: Record<string, InlineComment[]>;
   journeyImages?: Record<string, string>;
   journeyMusicUrl?: string;
   dateStarted?: string;
   dateFinished?: string;
+  dnf?: boolean;
+  seriesOrder?: string;
+  moodTag?: string;
+  pace?: "slow" | "medium" | "fast";
+  favoriteQuote?: string;
+  contentWarnings?: {
+    graphic?: string;
+    moderate?: string;
+    minor?: string;
+  };
   rating?: number | null;
   sentiment?: "loved" | "liked" | "not_for_me" | null;
   paper?: "ivory" | "grain" | "dots" | "grid";
