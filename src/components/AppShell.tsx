@@ -1,15 +1,45 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Lamp, Library, Sun } from "lucide-react";
+import { BookOpen, Lamp, Library, Sparkles, Sun } from "lucide-react";
 import { BRAND_NAME } from "@/lib/brand";
 import { useInkmood } from "./InkmoodProvider";
+
+const SITE_THEME_KEY = "shelf_mate_site_theme_v1";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { globalMode, toggleGlobalMode } = useInkmood();
+  const [siteTheme, setSiteTheme] = useState<"classic" | "royal-scrapbook">("classic");
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(SITE_THEME_KEY);
+      if (saved === "royal-scrapbook") {
+        setSiteTheme("royal-scrapbook");
+        document.documentElement.setAttribute("data-site-theme", "royal-scrapbook");
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const toggleSiteTheme = () => {
+    const next = siteTheme === "classic" ? "royal-scrapbook" : "classic";
+    setSiteTheme(next);
+    if (next === "royal-scrapbook") {
+      document.documentElement.setAttribute("data-site-theme", "royal-scrapbook");
+    } else {
+      document.documentElement.removeAttribute("data-site-theme");
+    }
+    try {
+      window.localStorage.setItem(SITE_THEME_KEY, next);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)]">
@@ -52,6 +82,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <BookOpen className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Search</span>
             </Link>
+            <button
+              type="button"
+              onClick={toggleSiteTheme}
+              aria-pressed={siteTheme === "royal-scrapbook"}
+              title="Switch site theme between Classic and Royal Scrapbook"
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11.5px] font-semibold transition ${
+                siteTheme === "royal-scrapbook"
+                  ? "border-[#c7a252] bg-[#6b2230] text-[#fdf6ea]"
+                  : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {siteTheme === "royal-scrapbook" ? "Royal Scrapbook" : "Classic"}
+              </span>
+              <span className="sm:hidden">
+                {siteTheme === "royal-scrapbook" ? "Royal" : "Classic"}
+              </span>
+            </button>
             <button
               type="button"
               onClick={toggleGlobalMode}

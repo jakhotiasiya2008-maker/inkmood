@@ -105,9 +105,17 @@ export interface JournalItem {
   rotation: number;
   z: number;
   highlight?: boolean;
+  highlightColor?: string;
   underline?: boolean;
   arrowDir?: "tr" | "tl" | "br" | "bl";
 }
+
+const HIGHLIGHT_COLORS = [
+  { name: "Candle", hex: "rgba(242, 207, 131, 0.65)" },
+  { name: "Blush", hex: "rgba(236, 176, 192, 0.65)" },
+  { name: "Blue", hex: "rgba(176, 206, 232, 0.65)" },
+  { name: "Sage", hex: "rgba(184, 214, 178, 0.65)" },
+];
 
 interface BoardRecord {
   id: string;
@@ -633,7 +641,7 @@ export function MoodBoardJournal({
         ctx.fillStyle = "#faf1da";
         ctx.fillRect(-260, -110, 520, 220);
         if (item.highlight) {
-          ctx.fillStyle = "rgba(242, 207, 131, 0.55)";
+          ctx.fillStyle = item.highlightColor || "rgba(242, 207, 131, 0.6)";
           ctx.fillRect(-230, -28, 460, 46);
         }
         ctx.fillStyle = "#22160f";
@@ -649,10 +657,21 @@ export function MoodBoardJournal({
           ctx.lineTo(180, 32);
           ctx.stroke();
         }
+      } else if (item.kind === "cutout") {
+        ctx.fillStyle = "#6b2230";
+        ctx.fillRect(-140, -36, 280, 72);
+        ctx.strokeStyle = "#c7a252";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(-136, -32, 272, 64);
+        ctx.fillStyle = "#fbf3e6";
+        ctx.font = "italic bold 30px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(item.content.slice(0, 24), 0, 0);
       } else {
-        ctx.fillStyle = item.kind === "cutout" ? t.accent : "#faf1da";
+        ctx.fillStyle = "#faf1da";
         ctx.fillRect(-130, -34, 260, 68);
-        ctx.fillStyle = item.kind === "cutout" ? "#fdf6e8" : "#22160f";
+        ctx.fillStyle = "#22160f";
         ctx.font = "italic bold 28px Georgia, serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -942,6 +961,33 @@ export function MoodBoardJournal({
         className="relative min-h-[240px] flex-1 overflow-hidden rounded-[3px] border-2 shadow-inner"
         style={{ backgroundColor: theme.bg, borderColor: theme.border, color: theme.fg }}
       >
+        {/* Original floral corner ornaments for Trope Card */}
+        {activeBoard.template === "trope" && (
+          <>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 80 80"
+              className="pointer-events-none absolute left-1 top-1 z-[1] h-14 w-14 text-[#b5697e]/65"
+              fill="currentColor"
+            >
+              <path d="M10 10 C22 4 36 14 28 28 C14 36 4 22 10 10 Z" opacity="0.65" />
+              <path d="M22 6 C34 2 44 12 36 22 C26 24 18 16 22 6 Z" opacity="0.45" />
+              <path d="M6 22 C16 18 24 26 22 36 C12 44 2 34 6 22 Z" opacity="0.45" />
+              <circle cx="18" cy="18" r="3" fill="#c7a252" />
+            </svg>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 80 80"
+              className="pointer-events-none absolute bottom-1 right-1 z-[1] h-14 w-14 rotate-180 text-[#b5697e]/65"
+              fill="currentColor"
+            >
+              <path d="M10 10 C22 4 36 14 28 28 C14 36 4 22 10 10 Z" opacity="0.65" />
+              <path d="M22 6 C34 2 44 12 36 22 C26 24 18 16 22 6 Z" opacity="0.45" />
+              <path d="M6 22 C16 18 24 26 22 36 C12 44 2 34 6 22 Z" opacity="0.45" />
+              <circle cx="18" cy="18" r="3" fill="#c7a252" />
+            </svg>
+          </>
+        )}
         {activeBoard.items.map((item) => {
           const isSel = selectedId === item.id;
           const imgSrc =
@@ -963,19 +1009,36 @@ export function MoodBoardJournal({
               className={`cursor-grab select-none touch-none ${isSel ? "ring-2 ring-[#8f3d24]" : ""}`}
             >
               {item.kind === "cover" ? (
-                bookCoverUrl ? (
-                  <img
-                    src={bookCoverUrl}
-                    alt={`${bookTitle} cover`}
-                    draggable={false}
-                    className="h-[132px] w-[88px] rounded-[2px] border-2 border-[#f5ebd6] bg-[#3e271a] object-contain shadow-lg"
-                  />
-                ) : (
-                  <div className="flex h-[132px] w-[88px] flex-col items-center justify-center rounded-[2px] border-2 border-[#f2cf83]/70 bg-[#3e271a] p-2 text-center text-[#f5ebd6] shadow-lg">
-                    <span className="line-clamp-3 text-[11px] font-semibold">{bookTitle}</span>
-                    <span className="mt-1 line-clamp-1 text-[9px] italic text-[#dfcaa0]">{bookAuthor}</span>
+                <div className="relative flex flex-col items-center">
+                  {/* Soft-blue ribbon bow on top of decorative arched frame */}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 64 26"
+                    className="-mb-2 z-10 h-6 w-14 text-[#8eaec8] drop-shadow-sm"
+                    fill="currentColor"
+                  >
+                    <path d="M32 13 C22 2 8 4 8 13 C8 22 22 20 32 13 Z" />
+                    <path d="M32 13 C42 2 56 4 56 13 C56 22 42 20 32 13 Z" />
+                    <circle cx="32" cy="13" r="4" fill="#6f93b0" />
+                    <path d="M29 16 L22 25 L26 24 L31 17 Z" opacity="0.9" />
+                    <path d="M35 16 L42 25 L38 24 L33 17 Z" opacity="0.9" />
+                  </svg>
+                  <div className="rounded-t-[28px] border-2 border-[#8eaec8] bg-[#faf3e7] p-1.5 shadow-lg">
+                    {bookCoverUrl ? (
+                      <img
+                        src={bookCoverUrl}
+                        alt={`${bookTitle} cover`}
+                        draggable={false}
+                        className="h-[126px] w-[84px] rounded-t-[20px] bg-[#3e271a] object-contain"
+                      />
+                    ) : (
+                      <div className="flex h-[126px] w-[84px] flex-col items-center justify-center rounded-t-[20px] bg-[#3e271a] p-2 text-center text-[#f5ebd6]">
+                        <span className="line-clamp-3 text-[11px] font-semibold">{bookTitle}</span>
+                        <span className="mt-1 line-clamp-1 text-[9px] italic text-[#dfcaa0]">{bookAuthor}</span>
+                      </div>
+                    )}
                   </div>
-                )
+                </div>
               ) : item.kind === "trope" ? (
                 <div className="relative flex flex-col items-center">
                   <span className="rounded-[2px] border border-[#9c6639]/40 bg-[#faf1da] px-2 py-0.5 font-handwritten text-[16px] leading-tight text-[#22160f] shadow">
@@ -1033,7 +1096,7 @@ export function MoodBoardJournal({
                     <span
                       style={
                         item.highlight
-                          ? { background: "rgba(242, 207, 131, 0.6)", padding: "0 3px" }
+                          ? { background: item.highlightColor || "rgba(242, 207, 131, 0.65)", padding: "0 3px" }
                           : undefined
                       }
                     >
@@ -1042,10 +1105,7 @@ export function MoodBoardJournal({
                   </p>
                 </div>
               ) : item.kind === "cutout" ? (
-                <div
-                  className="px-2.5 py-1 text-[12.5px] font-bold uppercase tracking-[0.08em] text-[#fdf6e8] shadow-md"
-                  style={{ backgroundColor: theme.accent }}
-                >
+                <div className="rs-maroon-notch font-handwritten text-[19px] leading-tight">
                   {item.content}
                 </div>
               ) : item.kind === "sticker" ? (
@@ -1097,6 +1157,21 @@ export function MoodBoardJournal({
               >
                 Highlight
               </button>
+              {selected.highlight && (
+                <div className="inline-flex items-center gap-1" role="group" aria-label="Highlighter colours">
+                  {HIGHLIGHT_COLORS.map((hc) => (
+                    <button
+                      key={hc.name}
+                      type="button"
+                      title={hc.name}
+                      aria-label={`Highlight ${hc.name}`}
+                      onClick={() => updateItem(selected.id, { highlightColor: hc.hex })}
+                      className="h-4 w-4 rounded-full border border-[#3e271a]/40"
+                      style={{ backgroundColor: hc.hex }}
+                    />
+                  ))}
+                </div>
+              )}
               <button
                 type="button"
                 aria-pressed={Boolean(selected.underline)}
