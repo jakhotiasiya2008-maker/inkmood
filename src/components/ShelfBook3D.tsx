@@ -151,10 +151,10 @@ export function ShelfBook3D({
   const displayTitle = spineTitle || shorten(book.title, 22);
   const displayAuthor = shorten(book.author, 20);
 
-  // Rest vs half-out real 3D transform (bottom stays anchored on plank; slightly larger with soft shadow)
+  // Rest vs half-out real 3D transform: spine stays facing viewer, <= 15 deg side rotation
   const restTransform = lean ? `rotateZ(${lean}deg)` : "translate3d(0,0,0)";
   const halfOutTransform =
-    "translate3d(0, 0, 76px) rotateX(-16deg) rotateY(-30deg) scale(1.06)";
+    "translate3d(0, -6px, 42px) rotateX(-8deg) rotateY(-12deg) scale(1.06)";
 
   const bookIsHiddenDuringPortal = stage !== "idle";
 
@@ -328,14 +328,14 @@ export function ShelfBook3D({
             }}
           />
 
-          {/* TOP PAGE BLOCK (cream ruled paper edges visible when tipped forward!) */}
+          {/* TOP PAGE BLOCK (recessed behind the spine lip, thin cream strip when tilted) */}
           <span
             className="sb3d-face sb3d-top-pages"
             style={{
-              width: `${Math.max(12, width - 4)}px`,
-              height: `${depth - 4}px`,
-              left: "2px",
-              top: `-${depth - 4}px`,
+              width: `${Math.max(12, width - 6)}px`,
+              height: `${Math.max(20, depth - 8)}px`,
+              left: "3px",
+              top: `-${Math.max(20, depth - 8) - 2}px`,
             }}
           />
 
