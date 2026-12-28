@@ -41,7 +41,13 @@ export interface Book {
     tags?: string[];
     description?: string;
     isbn?: string;
+    format?: string;
+    author_slug?: string;
     buy_url?: string;
+    website_url?: string;
+    goodreads_url?: string;
+    amazon_url?: string;
+    namya_setu_url?: string;
   };
 }
 

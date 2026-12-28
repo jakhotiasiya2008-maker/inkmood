@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Bookmark,
   BookOpen,
@@ -26,15 +28,29 @@ import {
 import { BookCover } from "@/components/BookCover";
 import { BookPullAnimation } from "@/components/BookPullAnimation";
 import { GenreShelfView } from "@/components/GenreShelfView";
+import { ShelfBook3D } from "@/components/ShelfBook3D";
 import { MinimalOpenBook } from "@/components/MinimalOpenBook";
 import { UpdatedOpenBook } from "@/components/update/UpdatedOpenBook";
+import { SummerOfSeventeenBook } from "@/components/update/SummerOfSeventeenBook";
 import { PersonalizedBookshelf } from "@/components/PersonalizedBookshelf";
 import { BRAND_NAME } from "@/lib/brand";
 import { USE_UPDATE } from "@/lib/feature-flags";
 import {
+  SUMMER_OF_SEVENTEEN_BOOK,
+  VEDANT_AUTHOR_ID,
+  safeAssetOrHttpUrl,
+} from "@/lib/summer-of-seventeen";
+import {
+  getFeaturedExpiryDate,
+  isFeaturedActive,
+  loadFeaturedStore,
+  type FeaturedListing,
+} from "@/lib/featured-store";
+import {
   ensureBookRecord,
   getBookRecord,
   loadLibraryStore,
+  safeExternalHttpUrl,
   saveLibraryStore,
   type BookRecord,
   type LibraryStoreData,
@@ -99,7 +115,7 @@ const ORDERED_GENRES: GenreSpine[] = [
   { id: "romance", label: "Romance", subject: "romance", color: "#6d202d", width: 50, height: 224 },
   { id: "scifi", label: "Science Fiction", subject: "science_fiction", color: "#1f404a", width: 54, height: 242 },
   { id: "selfhelp", label: "Self-help", subject: "self_help", color: "#6e5624", width: 50, height: 230 },
-  { id: "ya", label: "Young Adult", subject: "young_adult", color: "#284c45", width: 52, height: 240 },
+  { id: "ya", label: "Young Adult Contemporary Fiction", subject: "young_adult", color: "#284c45", width: 56, height: 244 },
 ];
 
 // One tiny stitched muted-gold motif per genre (no boxes, no stickers)
@@ -145,11 +161,18 @@ interface RemovedUndo {
 }
 
 export default function InkmoodLandingPage() {
+  const router = useRouter();
   const savedHomeScrollRef = useRef(0);
   const savedShelfScrollRef = useRef(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const [featuredHalfOutKey, setFeaturedHalfOutKey] = useState<string | null>(
+    null
+  );
 
   const [store, setStore] = useState<LibraryStoreData | null>(null);
+  const [featuredListings, setFeaturedListings] = useState<FeaturedListing[]>(
+    []
+  );
   const [mode, setMode] = useState<Mode>("home");
   const [listView, setListView] = useState(false);
   const [myFilter, setMyFilter] = useState<"all" | ReadingShelfStatus>("all");
@@ -175,8 +198,48 @@ export default function InkmoodLandingPage() {
   const [startTotalInput, setStartTotalInput] = useState("");
 
   useEffect(() => {
-    setStore(loadLibraryStore());
+    const loaded = loadLibraryStore();
+    setStore(loaded);
+    setFeaturedListings(
+      loadFeaturedStore().listings.filter((l) => isFeaturedActive(l))
+    );
+
+    // Restore open book on refresh via ?book=<key> (works for local books without Open Library IDs)
+    if (typeof window !== "undefined") {
+      const bookKey = new URLSearchParams(window.location.search).get("book");
+      if (bookKey) {
+        const localMatches = [
+          SUMMER_OF_SEVENTEEN_BOOK,
+          HARRY_POTTER_BOOK,
+          CHRISTMAS_CAROL_BOOK,
+        ];
+        const found =
+          localMatches.find((b) => b.open_library_key === bookKey) ||
+          loaded.books.find((b) => b.open_library_key === bookKey) ||
+          null;
+        if (found) {
+          const ensured = ensureBookRecord(loaded, found);
+          setStore(ensured);
+          saveLibraryStore(ensured);
+          setActiveBook(found);
+        }
+      }
+    }
   }, []);
+
+  // Escape returns a half-pulled featured book back into the wooden shelf
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && featuredHalfOutKey) {
+        setFeaturedHalfOutKey(null);
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [featuredHalfOutKey]);
 
   // Last book marked "reading" for the Continue reading bookmark (hidden if none)
   const continueReadingBook = useMemo(() => {
@@ -255,12 +318,21 @@ export default function InkmoodLandingPage() {
     saveLibraryStore(next);
   };
 
-  const handleOpenBook = (book: Book) => {
+  const handleOpenBook = (book: Book, skipLegacyAnim = false) => {
     savedShelfScrollRef.current = window.scrollY;
     if (store) {
       const updated = ensureBookRecord(store, book);
       setStore(updated);
       saveLibraryStore(updated);
+    }
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("book", book.open_library_key);
+      window.history.replaceState({}, "", url.toString());
+    }
+    if (skipLegacyAnim) {
+      setActiveBook(book);
+      return;
     }
     setAnimDir("open");
     setAnimBook(book);
@@ -345,6 +417,11 @@ export default function InkmoodLandingPage() {
     if (!activeBook) return;
     const closing = activeBook;
     setActiveBook(null);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("book");
+      window.history.replaceState({}, "", url.toString());
+    }
     setAnimDir("close");
     setAnimBook(closing);
     requestAnimationFrame(() => {
@@ -372,6 +449,12 @@ export default function InkmoodLandingPage() {
             b.title.toLowerCase().includes("christmas carol")
         );
         setGenreBooks(hasCc ? fetched : [CHRISTMAS_CAROL_BOOK, ...fetched]);
+      } else if (genre.id === "ya") {
+        const hasSos = fetched.some(
+          (b) =>
+            b.open_library_key === SUMMER_OF_SEVENTEEN_BOOK.open_library_key
+        );
+        setGenreBooks(hasSos ? fetched : [SUMMER_OF_SEVENTEEN_BOOK, ...fetched]);
       } else {
         setGenreBooks(fetched);
       }
@@ -430,6 +513,18 @@ export default function InkmoodLandingPage() {
       );
       if (wantsCc && !alreadyHasCc) {
         found = [CHRISTMAS_CAROL_BOOK, ...found];
+      }
+      const wantsSos =
+        qLower.includes("summer of seventeen") ||
+        qLower.includes("vedant") ||
+        qLower.includes("baviskar") ||
+        qLower.includes("9789334640229");
+      const alreadyHasSos = found.some(
+        (b) =>
+          b.open_library_key === SUMMER_OF_SEVENTEEN_BOOK.open_library_key
+      );
+      if (wantsSos && !alreadyHasSos) {
+        found = [SUMMER_OF_SEVENTEEN_BOOK, ...found];
       }
       setSearchResults(found);
 
@@ -510,6 +605,182 @@ export default function InkmoodLandingPage() {
       {/* LANDING PAGE: Search bar at top + 15 genres on top shelf + My/Available Books on lower shelf */}
       {mode === "home" && (
         <main className="mx-auto flex w-full max-w-6xl flex-col items-center px-3 pb-16 pt-5 sm:px-6 sm:pt-7">
+          {/* Featured This Month — REAL dark old-wood bookcase (upright spine out, no flat cards) */}
+          <section
+            aria-labelledby="featured-this-month-heading"
+            className="mb-6 w-full max-w-[960px]"
+          >
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+              <div className="flex items-center gap-2">
+                <Sparkles
+                  className="sm-featured-icon h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <h2
+                  id="featured-this-month-heading"
+                  className="sm-featured-heading font-serif-display text-lg font-semibold"
+                >
+                  Featured This Month
+                </h2>
+              </div>
+              <Link
+                href={`/authors/${VEDANT_AUTHOR_ID}`}
+                className="sm-featured-link text-xs font-semibold underline underline-offset-2 hover:opacity-80"
+              >
+                {SUMMER_OF_SEVENTEEN_BOOK.author} →
+              </Link>
+            </div>
+
+            <div className="im-wood-case !max-w-[960px]">
+              <div className="carved-vine-crown" aria-hidden="true">
+                <span className="carved-rosette left-2" />
+                <span className="carved-rosette right-2" />
+              </div>
+
+              <div
+                className="im-shelf-bay !items-end !justify-start !gap-3 !px-6 !pb-0 !pt-8 sm:!gap-5 sm:!px-8"
+                aria-label="Featured This Month wooden shelf"
+              >
+                {/* Upright book spine using cover.png golden field & doorway art */}
+                {(() => {
+                  const isHalfOut =
+                    featuredHalfOutKey ===
+                    SUMMER_OF_SEVENTEEN_BOOK.open_library_key;
+                  return (
+                    <div className="flex flex-wrap items-center gap-6 sm:gap-9">
+                      <ShelfBook3D
+                        book={SUMMER_OF_SEVENTEEN_BOOK}
+                        spineColor="#7b4e14"
+                        height={282}
+                        width={88}
+                        isHalfOut={isHalfOut}
+                        customSpineArt="/summer-spine-bg.png"
+                        customSpinePosition="center 50%"
+                        spineTitle="The Summer of Seventeen"
+                        onHalfOut={(b) =>
+                          setFeaturedHalfOutKey(b.open_library_key)
+                        }
+                        onReturn={() => setFeaturedHalfOutKey(null)}
+                        onOpen={(b) => {
+                          setFeaturedHalfOutKey(null);
+                          handleOpenBook(b, true);
+                        }}
+                      />
+
+                      <div className="mb-6 min-w-[200px] max-w-sm space-y-2">
+                        <h3 className="font-serif-display text-2xl font-semibold leading-tight text-[#f7ecd2] sm:text-3xl">
+                          {SUMMER_OF_SEVENTEEN_BOOK.title}
+                        </h3>
+                        <p className="text-sm italic text-[#e3c993]">
+                          by{" "}
+                          <Link
+                            href={`/authors/${VEDANT_AUTHOR_ID}`}
+                            className="font-semibold not-italic text-[#f7ecd2] underline decoration-[#d4b168]/60 underline-offset-4 hover:text-[#ebd093]"
+                          >
+                            {SUMMER_OF_SEVENTEEN_BOOK.author}
+                          </Link>
+                        </p>
+                        <p className="pt-1 font-serif-display text-base italic leading-relaxed text-[#e8d9bc]">
+                          “Some summers change us the most.”
+                        </p>
+                        <div className="flex flex-wrap items-center gap-3 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFeaturedHalfOutKey(null);
+                              handleOpenBook(SUMMER_OF_SEVENTEEN_BOOK, true);
+                            }}
+                            className="brass-plate inline-flex min-h-[42px] items-center gap-2 rounded-[2px] px-5 py-2 text-xs font-bold uppercase tracking-[0.12em]"
+                          >
+                            <BookOpen className="h-4 w-4" aria-hidden="true" />
+                            Open this book
+                          </button>
+                          <Link
+                            href={`/books/${encodeURIComponent(
+                              SUMMER_OF_SEVENTEEN_BOOK.open_library_key
+                            )}`}
+                            className="text-xs font-semibold text-[#e3c993] underline underline-offset-2 hover:text-[#f7ecd2]"
+                          >
+                            Full book page
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+              <div className="im-wood-plank" aria-hidden="true" />
+            </div>
+          </section>
+
+          {/* Featured (paid) shelf — hidden completely when nothing active is featured */}
+          {featuredListings.length > 0 && (
+            <section
+              aria-labelledby="featured-paid-heading"
+              className="sm-featured-shelf mb-5 w-full max-w-[960px] rounded-sm px-4 py-4 sm:px-5"
+            >
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles
+                    className="h-4 w-4 shrink-0 sm-featured-icon"
+                    aria-hidden="true"
+                  />
+                  <h2
+                    id="featured-paid-heading"
+                    className="sm-featured-heading font-serif-display text-lg font-semibold"
+                  >
+                    Featured (paid)
+                  </h2>
+                </div>
+                <Link
+                  href="/featured"
+                  className="sm-featured-link text-[11.5px] font-semibold underline underline-offset-2"
+                >
+                  Request a spot
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {featuredListings.map((item) => {
+                  const cover = safeExternalHttpUrl(item.coverUrl);
+                  return (
+                    <article
+                      key={item.id}
+                      className="sm-featured-item flex items-center gap-3 rounded-sm p-3"
+                    >
+                      {cover ? (
+                        <img
+                          src={cover}
+                          alt={item.title}
+                          className="aspect-[2/3] h-auto w-[44px] shrink-0 rounded-[2px] object-cover"
+                        />
+                      ) : (
+                        <div
+                          aria-hidden="true"
+                          className="sm-featured-monogram flex aspect-[2/3] w-[44px] shrink-0 items-center justify-center rounded-[2px] font-serif-display text-xs font-semibold"
+                        >
+                          {item.title.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-serif-display text-sm font-semibold sm-featured-title">
+                          {item.title}
+                        </p>
+                        <p className="truncate text-[11.5px] italic sm-featured-meta">
+                          {item.author}
+                          {item.genre ? ` · ${item.genre}` : ""}
+                        </p>
+                        <p className="mt-1 text-[10px] sm-featured-dates">
+                          Starts {item.startDate} · Expires{" "}
+                          {getFeaturedExpiryDate(item.startDate)}
+                        </p>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {/* Search bar at the top */}
           <div className="mb-4 flex w-full max-w-[960px] flex-wrap items-center justify-between gap-3">
             <form
@@ -571,35 +842,44 @@ export default function InkmoodLandingPage() {
               <span className="carved-rosette right-2" />
             </div>
 
-            {/* Top Shelf: ALL 15 genre books in A-Z order in one single row */}
+            {/* Top Shelf: ALL 15 genre books in A-Z order — exact same ShelfBook3D real 3D pull-out */}
             <div
-              className="im-shelf-bay !justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:!justify-center"
+              className="im-shelf-bay !justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:!justify-center lg:!overflow-visible"
               aria-label="All 15 genres shelf"
             >
-              {ORDERED_GENRES.map((genre) => (
-                <button
-                  key={genre.id}
-                  type="button"
-                  onClick={() => handleSelectGenre(genre)}
-                  aria-label={`Open ${genre.label} library`}
-                  style={{
-                    backgroundColor: genre.color,
-                    width: `${genre.width}px`,
-                    height: `${genre.height}px`,
-                  }}
-                  className="im-leather-spine"
-                >
-                  <span className="im-spine-embroidery" aria-hidden="true" />
-                  <span className="im-gold-band top-[14px]" aria-hidden="true" />
-                  <span className="im-gold-band top-[23px]" aria-hidden="true" />
-                  <span className="im-spine-gold-text my-auto text-[12.5px]">
-                    {genre.label}
-                  </span>
-                  <GenreStitchedMotif id={genre.id} />
-                  <span className="im-gold-band bottom-[23px]" aria-hidden="true" />
-                  <span className="im-gold-band bottom-[14px]" aria-hidden="true" />
-                </button>
-              ))}
+              {ORDERED_GENRES.map((genre) => {
+                const genreKey = `genre-${genre.id}`;
+                const genreBookObj: Book = {
+                  id: genreKey,
+                  open_library_key: genreKey,
+                  title: genre.label,
+                  author: "",
+                  cover_url: null,
+                  total_pages: null,
+                  first_publish_year: null,
+                  metadata: { genre: genre.label },
+                };
+                return (
+                  <ShelfBook3D
+                    key={genre.id}
+                    book={genreBookObj}
+                    spineColor={genre.color}
+                    width={genre.width}
+                    height={genre.height}
+                    spineTitle={genre.label}
+                    customMotif={<GenreStitchedMotif id={genre.id} />}
+                    hideCoverLabel
+                    skipOpenPortal
+                    isHalfOut={featuredHalfOutKey === genreKey}
+                    onHalfOut={() => setFeaturedHalfOutKey(genreKey)}
+                    onReturn={() => setFeaturedHalfOutKey(null)}
+                    onOpen={() => {
+                      setFeaturedHalfOutKey(null);
+                      handleSelectGenre(genre);
+                    }}
+                  />
+                );
+              })}
             </div>
             <div className="im-wood-plank" aria-hidden="true" />
 
@@ -644,6 +924,58 @@ export default function InkmoodLandingPage() {
             </div>
             <div className="im-wood-plank" aria-hidden="true" />
           </div>
+
+          {/* About Us section */}
+          <section
+            aria-labelledby="about-us-heading"
+            className="sm-about-card mt-8 w-full max-w-[960px] rounded-sm px-6 py-7 sm:px-9 sm:py-8"
+          >
+            <p className="sm-about-kicker text-[11px] font-semibold uppercase tracking-[0.22em]">
+              About Us
+            </p>
+            <h2
+              id="about-us-heading"
+              className="sm-about-heading mt-1.5 font-serif-display text-2xl font-semibold sm:text-3xl"
+            >
+              A quiet corner for readers
+            </h2>
+            <p className="sm-about-body mt-3 max-w-2xl text-[15px] leading-relaxed sm:text-base">
+              {BRAND_NAME} is a cozy corner for readers and authors. Discover
+              books, share what you felt, and find people who loved them.
+            </p>
+
+            {/* Space reserved for the owner's personal story */}
+            <div className="sm-about-story mt-5 rounded-sm px-5 py-4">
+              <p className="sm-about-story-label text-[10px] font-semibold uppercase tracking-[0.18em]">
+                Our Story
+              </p>
+              <p className="sm-about-story-text mt-1.5 font-serif-display text-sm italic leading-relaxed sm:text-[15px]">
+                Space reserved for your own story — share how {BRAND_NAME} began,
+                what books shaped you, and what kind of reading room you hope
+                to build here.
+              </p>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-4 text-xs">
+              <Link
+                href="/community"
+                className="sm-about-kicker font-semibold underline underline-offset-2"
+              >
+                Explore Community
+              </Link>
+              <Link
+                href="/authors"
+                className="sm-about-kicker font-semibold underline underline-offset-2"
+              >
+                Explore Authors (demo)
+              </Link>
+              <Link
+                href="/featured"
+                className="sm-about-kicker font-semibold underline underline-offset-2"
+              >
+                Request a featured spot
+              </Link>
+            </div>
+          </section>
         </main>
       )}
 
@@ -657,7 +989,7 @@ export default function InkmoodLandingPage() {
           error={genreError}
           onRetry={() => loadGenreBooks(activeGenre)}
           onHome={handleGoHome}
-          onOpenBook={handleOpenBook}
+          onOpenBook={(b) => handleOpenBook(b, true)}
           onToggleSave={handleToggleSave}
           onAddToReading={handleAddToReading}
           isSaved={isSaved}
@@ -675,7 +1007,7 @@ export default function InkmoodLandingPage() {
             error={searchError}
             onRetry={() => runSearch(query)}
             onHome={handleGoHome}
-            onOpenBook={handleOpenBook}
+            onOpenBook={(b) => handleOpenBook(b, true)}
             onToggleSave={handleToggleSave}
             onAddToReading={handleAddToReading}
             isSaved={isSaved}
@@ -689,7 +1021,7 @@ export default function InkmoodLandingPage() {
               error={null}
               onRetry={() => runSearch(query)}
               onHome={handleGoHome}
-              onOpenBook={handleOpenBook}
+              onOpenBook={(b) => handleOpenBook(b, true)}
               onToggleSave={handleToggleSave}
               onAddToReading={handleAddToReading}
               isSaved={isSaved}
@@ -781,7 +1113,7 @@ export default function InkmoodLandingPage() {
           {listItems.length > 0 && mode === "available" && !listView && (
             <PersonalizedBookshelf
               books={listItems}
-              onOpenBook={handleOpenBook}
+              onOpenBook={(b) => handleOpenBook(b, true)}
             />
           )}
 
@@ -975,7 +1307,16 @@ export default function InkmoodLandingPage() {
 
       {/* Open Book switched cleanly by single USE_UPDATE flag (all original code & data preserved) */}
       {activeBook && store && (
-        USE_UPDATE ? (
+        activeBook.open_library_key ===
+        SUMMER_OF_SEVENTEEN_BOOK.open_library_key ? (
+          <SummerOfSeventeenBook
+            record={getBookRecord(store, activeBook)}
+            onUpdateRecord={(p) =>
+              handleUpdateRecord(activeBook.open_library_key, p)
+            }
+            onClose={handleCloseBook}
+          />
+        ) : USE_UPDATE ? (
           <UpdatedOpenBook
             book={activeBook}
             store={store}

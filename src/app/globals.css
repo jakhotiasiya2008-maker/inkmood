@@ -700,15 +700,40 @@ body {
 }
 
 .mb-page-inner {
+  width: 100%;
   height: 100%;
   box-sizing: border-box;
-  padding: clamp(24px, 4.2vh, 46px) clamp(22px, 8.5%, 64px) clamp(20px, 3.2vh, 36px);
+  padding: clamp(20px, 3.2vh, 36px) clamp(20px, 5.5%, 44px) clamp(18px, 2.8vh, 30px);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  font-size: clamp(17px, 2.15vh, 20px);
-  line-height: 1.52;
+  overflow-x: hidden;
+  font-size: clamp(16px, 2vh, 19px);
+  line-height: 1.54;
   color: #23170d;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(124, 88, 48, 0.35) transparent;
+}
+
+.mb-page-inner::-webkit-scrollbar {
+  width: 5px;
+}
+
+.mb-page-inner::-webkit-scrollbar-thumb {
+  background-color: rgba(124, 88, 48, 0.35);
+  border-radius: 9999px;
+}
+
+/* Mobile: one seamless full-width scrollable column (no half-height nested scroll boxes) */
+@media (max-width: 767px) {
+  .sos-book-shell .mb-page {
+    overflow: visible;
+    height: auto;
+  }
+  .sos-book-shell .mb-page-inner {
+    height: auto;
+    overflow: visible;
+  }
 }
 
 .mb-btn {
@@ -1067,6 +1092,150 @@ html[data-site-theme="royal-scrapbook"] .im-v2-cutout {
   box-shadow: 0 3px 10px rgba(74, 26, 36, 0.22);
 }
 
+/* About Us section on the Home page (Classic + Royal Scrapbook) */
+.sm-about-card {
+  background-color: rgba(24, 14, 8, 0.9);
+  border: 1px solid rgba(181, 139, 66, 0.42);
+  box-shadow:
+    inset 0 0 0 1px rgba(235, 208, 147, 0.08),
+    0 14px 36px rgba(0, 0, 0, 0.42);
+}
+
+.sm-about-kicker {
+  color: #d9b468;
+}
+
+.sm-about-heading {
+  color: #f7ecd2;
+}
+
+.sm-about-body {
+  color: #e4d3b3;
+}
+
+.sm-about-story {
+  background-color: rgba(42, 24, 14, 0.65);
+  border: 1px dashed rgba(201, 164, 92, 0.5);
+}
+
+.sm-about-story-label {
+  color: #d9b468;
+}
+
+.sm-about-story-text {
+  color: #ccb691;
+}
+
+html[data-site-theme="royal-scrapbook"] .sm-about-card {
+  background-color: rgba(255, 250, 242, 0.92);
+  border: 1px solid rgba(199, 162, 82, 0.65);
+  box-shadow:
+    inset 0 0 0 1px rgba(107, 34, 48, 0.08),
+    0 12px 30px rgba(74, 26, 36, 0.12);
+}
+
+html[data-site-theme="royal-scrapbook"] .sm-about-kicker {
+  color: #6b2230;
+}
+
+html[data-site-theme="royal-scrapbook"] .sm-about-heading {
+  color: #2b181b;
+}
+
+html[data-site-theme="royal-scrapbook"] .sm-about-body {
+  color: #422b2e;
+}
+
+html[data-site-theme="royal-scrapbook"] .sm-about-story {
+  background-color: rgba(246, 234, 220, 0.7);
+  border: 1px dashed rgba(107, 34, 48, 0.35);
+}
+
+html[data-site-theme="royal-scrapbook"] .sm-about-story-label {
+  color: #6b2230;
+}
+
+html[data-site-theme="royal-scrapbook"] .sm-about-story-text {
+  color: #5e4246;
+}
+
+/* Featured (paid) shelf at top of Home (Classic + Royal Scrapbook) */
+.sm-featured-shelf {
+  background-color: rgba(24, 14, 8, 0.9);
+  border: 1px solid rgba(217, 180, 104, 0.5);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.sm-featured-icon,
+.sm-featured-link {
+  color: #e4c580;
+}
+
+.sm-featured-heading {
+  color: #f7ecd2;
+}
+
+.sm-featured-item {
+  background-color: rgba(42, 24, 14, 0.72);
+  border: 1px solid rgba(201, 164, 92, 0.38);
+}
+
+.sm-featured-monogram {
+  background-color: #5b2630;
+  color: #f7ecd2;
+  border: 1px solid rgba(217, 180, 104, 0.45);
+}
+
+.sm-featured-title {
+  color: #f7ecd2;
+}
+
+.sm-featured-meta {
+  color: #d9c5a0;
+}
+
+.sm-featured-dates {
+  color: #b79e76;
+}
+
+html[data-site-theme="royal-scrapbook"] .sm-featured-shelf {
+  background-color: rgba(255, 250, 242, 0.94);
+  border: 1px solid rgba(199, 162, 82, 0.72);
+  box-shadow: 0 8px 22px rgba(74, 26, 36, 0.1);
+}
+
+html[data-site-theme="royal-scrapbook"] .sm-featured-icon,
+html[data-site-theme="royal-scrapbook"] .sm-featured-link {
+  color: #6b2230;
+}
+
+html[data-site-theme="royal-scrapbook"] .sm-featured-heading {
+  color: #2b181b;
+}
+
+html[data-site-theme="royal-scrapbook"] .sm-featured-item {
+  background-color: rgba(246, 234, 220, 0.72);
+  border: 1px solid rgba(199, 162, 82, 0.5);
+}
+
+html[data-site-theme="royal-scrapbook"] .sm-featured-monogram {
+  background-color: #6b2230;
+  color: #fdf6ea;
+  border-color: #c7a252;
+}
+
+html[data-site-theme="royal-scrapbook"] .sm-featured-title {
+  color: #2b181b;
+}
+
+html[data-site-theme="royal-scrapbook"] .sm-featured-meta {
+  color: #5e4246;
+}
+
+html[data-site-theme="royal-scrapbook"] .sm-featured-dates {
+  color: #7d5f63;
+}
+
 /* Soft maroon rounded-notch name label for Character Collage */
 .rs-maroon-notch {
   background-color: #6b2230;
@@ -1076,6 +1245,24 @@ html[data-site-theme="royal-scrapbook"] .im-v2-cutout {
   padding: 5px 16px;
   box-shadow: 0 6px 14px -4px rgba(48, 12, 20, 0.48);
   position: relative;
+}
+
+/* Stage 1: bookshelf spine half-slide out state */
+.gl-spine {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+}
+
+.gl-spine.is-half-out {
+  z-index: 30;
+  box-shadow:
+    0 20px 30px -8px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(235, 208, 147, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gl-spine {
+    transition: none !important;
+  }
 }
 
 /* Faint vintage engraved map lines behind sepia catalogue text */
@@ -1313,12 +1500,25 @@ html[data-site-theme="royal-scrapbook"] .im-v2-cutout {
     inset 0 -1px 0 rgba(56, 34, 8, 0.45),
     0 4px 10px rgba(0, 0, 0, 0.5);
   text-shadow: 0 1px 0 rgba(255, 238, 196, 0.35);
-  transition: transform 0.2s ease, filter 0.2s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease, box-shadow 0.2s ease;
 }
 
 .brass-plate:hover {
   filter: brightness(1.09);
   transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 224, 0.65),
+    inset 0 -1px 0 rgba(56, 34, 8, 0.45),
+    0 7px 16px rgba(0, 0, 0, 0.58);
+}
+
+.brass-plate:active {
+  transform: translateY(0px);
+}
+
+.brass-plate:focus-visible {
+  outline: 2px solid #f0d79c;
+  outline-offset: 2px;
 }
 
 .brass-plate.active {
@@ -1742,7 +1942,9 @@ html[data-site-theme="royal-scrapbook"] .im-v2-cutout {
   align-items: flex-end;
   justify-content: center;
   gap: 3px;
-  padding: 26px 14px 0 14px;
+  padding: 36px 14px 0 14px;
+  perspective: 1100px;
+  overflow: visible;
   background:
     radial-gradient(ellipse at 50% 0%, rgba(255, 204, 118, 0.14), transparent 72%),
     linear-gradient(180deg, #100804 0%, #1d1008 42%, #24140a 100%);
@@ -1990,11 +2192,18 @@ html[data-site-theme="royal-scrapbook"] .im-v2-cutout {
 .gl-row-wrap {
   display: flex;
   width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
+  overflow: visible;
   background: #100804;
+}
+
+@media (max-width: 768px) {
+  .gl-row-wrap {
+    overflow-x: auto;
+    overflow-y: visible;
+    padding-top: 24px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
 }
 
 .gl-row-wrap::-webkit-scrollbar {
@@ -2032,7 +2241,9 @@ html[data-site-theme="royal-scrapbook"] .im-v2-cutout {
   align-items: flex-end;
   justify-content: flex-start;
   gap: 2px;
-  padding: 28px 14px 0 14px;
+  padding: 36px 14px 0 14px;
+  perspective: 1100px;
+  overflow: visible;
   background:
     radial-gradient(ellipse at 50% 0%, rgba(255, 200, 114, 0.14), transparent 68%),
     linear-gradient(180deg, #0d0603 0%, #1a0f07 42%, #231409 100%);
@@ -2140,12 +2351,15 @@ html[data-site-theme="royal-scrapbook"] .im-v2-cutout {
   font-weight: 600;
   letter-spacing: 0.03em;
   line-height: 1;
-  color: #f0d08a;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  color: #f4d898;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 0 6px rgba(0, 0, 0, 0.45);
   white-space: nowrap;
   max-height: 122px;
   overflow: hidden;
   text-overflow: ellipsis;
+  -webkit-font-smoothing: antialiased;
 }
 
 .gl-author {
@@ -2156,13 +2370,16 @@ html[data-site-theme="royal-scrapbook"] .im-v2-cutout {
   font-size: 9.5px;
   font-style: italic;
   line-height: 1;
-  color: #efe2c8;
-  opacity: 0.88;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
+  color: #f3e8d2;
+  opacity: 0.92;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.92),
+    0 0 4px rgba(0, 0, 0, 0.35);
   white-space: nowrap;
   max-height: 104px;
   overflow: hidden;
   text-overflow: ellipsis;
+  -webkit-font-smoothing: antialiased;
 }
 
 .gl-cover-label {
@@ -2547,4 +2764,257 @@ html[data-site-theme="royal-scrapbook"] .im-v2-cutout {
   outline: none;
   filter: brightness(1.1);
   box-shadow: inset 0 0 0 1.5px rgba(235, 212, 168, 0.65);
+}
+
+/* ============================================================
+   SHARED REAL CSS 3D BOOK PULL-OUT (ShelfBook3D)
+   Uses perspective + preserve-3d with separate spine, cover & page faces
+   ============================================================ */
+
+.sb3d-slot {
+  position: relative;
+  flex-shrink: 0;
+  perspective: 1100px;
+  z-index: 1;
+}
+
+.sb3d-slot.is-half-out {
+  z-index: 40;
+}
+
+.sb3d-book {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transform-origin: center bottom;
+  will-change: transform;
+  transition:
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+/* Gentle hover cue at rest without moving neighbours */
+.sb3d-book:not(.is-half-out):hover {
+  filter: brightness(1.07);
+}
+
+.sb3d-book:focus-visible {
+  outline: 2px solid #f0d79c;
+  outline-offset: 4px;
+}
+
+.sb3d-face {
+  position: absolute;
+  top: 0;
+  left: 0;
+  backface-visibility: visible;
+  pointer-events: none;
+}
+
+.sb3d-spine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 2px 10px 2px;
+  border-radius: 2px 2px 0 0;
+  overflow: hidden;
+  transform: translateZ(0px);
+  box-shadow:
+    inset 4px 0 7px rgba(0, 0, 0, 0.56),
+    inset -4px 0 7px rgba(0, 0, 0, 0.52),
+    inset 0 2px 0 rgba(255, 232, 185, 0.16),
+    2px 0 6px rgba(0, 0, 0, 0.58);
+}
+
+.sb3d-book.is-half-out .sb3d-spine {
+  box-shadow:
+    inset 4px 0 7px rgba(0, 0, 0, 0.42),
+    inset -4px 0 7px rgba(0, 0, 0, 0.42),
+    inset 0 0 0 1px rgba(240, 215, 156, 0.65),
+    0 20px 38px rgba(0, 0, 0, 0.8);
+}
+
+.sb3d-side-cover {
+  transform-origin: left center;
+  transform: rotateY(90deg);
+  border-radius: 0 2px 2px 0;
+  overflow: hidden;
+  border-left: 1px solid rgba(255, 232, 185, 0.25);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.35);
+}
+
+.sb3d-back-cover {
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+  border-radius: 2px 0 0 2px;
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.55);
+}
+
+.sb3d-top-pages {
+  transform-origin: center bottom;
+  transform: rotateX(90deg);
+  background: repeating-linear-gradient(
+    90deg,
+    #f6ebd2 0px,
+    #f6ebd2 2px,
+    #dfd0ad 2px,
+    #dfd0ad 3px
+  );
+  box-shadow: inset 0 0 6px rgba(42, 24, 10, 0.35);
+}
+
+.sb3d-fore-pages {
+  background: repeating-linear-gradient(
+    90deg,
+    #f5e8cc 0px,
+    #f5e8cc 2px,
+    #d7c49e 2px,
+    #d7c49e 3px
+  );
+  box-shadow: inset 0 0 8px rgba(42, 24, 10, 0.35);
+}
+
+.sb3d-shadow {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: -2px;
+  height: 16px;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72), transparent 72%);
+  transform: rotateX(90deg) translateZ(-2px);
+  opacity: 0.45;
+  transition:
+    opacity 500ms ease,
+    transform 500ms ease;
+  pointer-events: none;
+}
+
+.sb3d-book.is-half-out .sb3d-shadow {
+  opacity: 0.9;
+  transform: rotateX(90deg) translateZ(-10px) scaleX(1.35);
+}
+
+/* Portal full-screen 3D opening sequence (spine -> front cover -> swing open 170°) */
+.sb3d-portal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1400px;
+  background: rgba(14, 8, 4, 0.68);
+  backdrop-filter: blur(2px);
+  animation: sb3dFadeIn 320ms ease both;
+}
+
+@keyframes sb3dFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.sb3d-portal-book {
+  position: relative;
+  width: min(260px, 68vw);
+  aspect-ratio: 2 / 3;
+  transform-style: preserve-3d;
+  animation: sb3dPullToCenter 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sb3dPullToCenter {
+  0% {
+    transform: translate3d(var(--sb3d-start-x, 0px), var(--sb3d-start-y, 0px), -140px)
+      rotateY(82deg) scale(0.76);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotateY(0deg) scale(1);
+  }
+}
+
+.sb3d-portal-pages {
+  position: absolute;
+  inset: 4px 2px 4px 6px;
+  background: linear-gradient(90deg, #e7d7b5 0%, #fcf4e1 12%, #f7ebd0 100%);
+  border-radius: 0 3px 3px 0;
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-shadow:
+    inset 12px 0 22px rgba(42, 24, 10, 0.16),
+    0 24px 54px rgba(0, 0, 0, 0.65);
+}
+
+.sb3d-portal-cover {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 4px 4px 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.68);
+}
+
+.sb3d-portal-cover-front {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 4px 4px 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+
+.sb3d-portal-cover-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px 0 0 4px;
+  transform: rotateY(180deg);
+  backface-visibility: hidden;
+  background: linear-gradient(90deg, #efe2c4 0%, #f9f0db 82%, #e6d4b0 100%);
+  box-shadow: inset -10px 0 20px rgba(42, 24, 10, 0.14);
+}
+
+.sb3d-portal-book.is-open .sb3d-portal-cover {
+  transform: rotateY(-162deg);
+}
+
+.sb3d-portal-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -26px;
+  width: 26px;
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+  border-radius: 2px 0 0 2px;
+  box-shadow: inset -4px 0 8px rgba(0, 0, 0, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb3d-book,
+  .sb3d-shadow,
+  .sb3d-portal-cover,
+  .sb3d-portal-book,
+  .brass-plate,
+  .mb-btn {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Consistent visible keyboard focus ring across links, buttons & form fields */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid #d4b168;
+  outline-offset: 2px;
 }

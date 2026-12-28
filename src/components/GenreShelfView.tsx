@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, ArrowLeft, BookOpen, List, Loader2, RotateCcw } from "lucide-react";
 import type { Book } from "@/lib/types";
+import { ShelfBook3D } from "./ShelfBook3D";
 
 // Deep muted vintage cloth & leather palette matching landing page
 const SPINE_PALETTE = [
@@ -175,108 +176,34 @@ export function GenreShelfView({
   onAddToReading?: (book: Book) => void;
   isSaved: (book: Book) => boolean;
 }) {
-  const [selectedBook, setSelectedBook] = useState<Book | null>(null);
-  const [previewPos, setPreviewPos] = useState<{
-    left?: number;
-    top?: number;
-    bottom?: number;
-    mobile?: boolean;
-  } | null>(null);
   const [tappedKey, setTappedKey] = useState<string | null>(null);
-  const [openingKey, setOpeningKey] = useState<string | null>(null);
   const [showListView, setShowListView] = useState(false);
 
-  const showTimerRef = useRef<number | null>(null);
-  const hideTimerRef = useRef<number | null>(null);
-
-  const clearTimers = () => {
-    if (showTimerRef.current !== null) {
-      window.clearTimeout(showTimerRef.current);
-      showTimerRef.current = null;
-    }
-    if (hideTimerRef.current !== null) {
-      window.clearTimeout(hideTimerRef.current);
-      hideTimerRef.current = null;
-    }
-  };
-
-  useEffect(() => () => clearTimers(), []);
-
-  const computePosition = (el: HTMLElement | null) => {
-    if (typeof window === "undefined" || !el) return null;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const popW = 216;
-    const popH = 468;
-    if (vw < 640) {
-      // Phone: anchor safely to bottom edge so Open Book & Add/Remove never clip
-      return {
-        bottom: 16,
-        mobile: true,
-      };
-    }
-    const rect = el.getBoundingClientRect();
-    let left = rect.right + 12;
-    if (left + popW > vw - 12) {
-      left = Math.max(12, rect.left - popW - 12);
-    }
-    const top = Math.max(12, Math.min(vh - popH - 12, Math.round(rect.top - 12)));
-    return { left, top, mobile: false };
-  };
-
-  const scheduleShowPreview = (book: Book, el: HTMLElement, immediate = false) => {
-    clearTimers();
-    const pos = computePosition(el);
-    if (immediate) {
-      setSelectedBook(book);
-      setPreviewPos(pos);
-      return;
-    }
-    showTimerRef.current = window.setTimeout(() => {
-      setSelectedBook(book);
-      setPreviewPos(pos);
-    }, 150);
-  };
-
-  const scheduleHidePreview = () => {
-    if (showTimerRef.current !== null) {
-      window.clearTimeout(showTimerRef.current);
-      showTimerRef.current = null;
-    }
-    hideTimerRef.current = window.setTimeout(() => {
-      setSelectedBook(null);
-      setPreviewPos(null);
-      setTappedKey(null);
-    }, 180);
-  };
-
-  const currentBook = selectedBook;
-  const currentColor = currentBook
-    ? SPINE_PALETTE[
-        deterministicHash(currentBook.open_library_key) % SPINE_PALETTE.length
-      ]
-    : genreColor;
+  // Escape smoothly returns any half-slid-out book back into the shelf
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && tappedKey) {
+        setTappedKey(null);
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [tappedKey]);
 
   const triggerOpen = (book: Book) => {
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      onOpenBook(book);
-      return;
-    }
-    setOpeningKey(book.open_library_key);
-    window.setTimeout(() => {
-      setOpeningKey(null);
-      onOpenBook(book);
-    }, 260);
+    onOpenBook(book);
   };
 
-  // Sort A-Z by title ignoring leading A, An, The (stays sorted as more books load)
+  // Sort A-Z by title ignoring leading A, An, The — keep The Summer of Seventeen pinned first
   const sortedBooks = useMemo(() => {
-    return [...books].sort((a, b) =>
-      sortKeyTitle(a.title).localeCompare(sortKeyTitle(b.title))
-    );
+    return [...books].sort((a, b) => {
+      if (a.open_library_key === "isbn-9789334640229") return -1;
+      if (b.open_library_key === "isbn-9789334640229") return 1;
+      return sortKeyTitle(a.title).localeCompare(sortKeyTitle(b.title));
+    });
   }, [books]);
 
   // Arrange sorted books left-to-right across each row, then down to the next shelf
@@ -416,67 +343,30 @@ export function GenreShelfView({
                       const h = deterministicHash(book.open_library_key + rowIdx + idx);
                       const color = SPINE_PALETTE[h % SPINE_PALETTE.length];
                       const height = 226 + (h % 42);
-                      const width = 56 + ((h >> 3) % 16); // ~64px desktop, >=52px phone
+                      const width = 56 + ((h >> 3) % 16);
                       const lean = h % 7 === 0 ? 4 : h % 9 === 0 ? -4 : 0;
-                      const isActive =
-                        currentBook?.open_library_key === book.open_library_key;
-                      const isOpening = openingKey === book.open_library_key;
+                      const isSummerCover =
+                        book.open_library_key === "isbn-9789334640229";
 
                       return (
-                        <button
+                        <ShelfBook3D
                           key={book.open_library_key}
-                          type="button"
-                          onMouseEnter={(e) => scheduleShowPreview(book, e.currentTarget)}
-                          onMouseLeave={scheduleHidePreview}
-                          onFocus={(e) => scheduleShowPreview(book, e.currentTarget, true)}
-                          onBlur={scheduleHidePreview}
-                          onClick={(e) => {
-                            if (tappedKey === book.open_library_key) {
-                              clearTimers();
-                              setSelectedBook(null);
-                              triggerOpen(book);
-                            } else {
-                              scheduleShowPreview(book, e.currentTarget, true);
-                              setTappedKey(book.open_library_key);
-                            }
+                          book={book}
+                          spineColor={isSummerCover ? "#7b4e14" : color}
+                          height={isSummerCover ? 276 : height}
+                          width={isSummerCover ? 84 : width}
+                          lean={isSummerCover ? 0 : lean}
+                          isHalfOut={tappedKey === book.open_library_key}
+                          customSpineArt={isSummerCover ? "/summer-spine-bg.png" : null}
+                          customSpinePosition={isSummerCover ? "center 50%" : undefined}
+                          spineTitle={isSummerCover ? "The Summer of Seventeen" : undefined}
+                          onHalfOut={(b) => setTappedKey(b.open_library_key)}
+                          onReturn={() => setTappedKey(null)}
+                          onOpen={(b) => {
+                            setTappedKey(null);
+                            onOpenBook(b);
                           }}
-                          aria-label={`${book.title} by ${book.author}`}
-                          title={`${book.title} — ${book.author}`}
-                          style={{
-                            backgroundColor: color,
-                            height: `${height}px`,
-                            width: `${width}px`,
-                            transform: isOpening
-                              ? undefined
-                              : isActive
-                              ? `translateY(-6px)${lean ? ` rotate(${lean}deg)` : ""}`
-                              : lean
-                              ? `rotate(${lean}deg)`
-                              : undefined,
-                            transformOrigin: "bottom center",
-                            marginLeft: lean < 0 ? "6px" : undefined,
-                            marginRight: lean > 0 ? "10px" : undefined,
-                          }}
-                          className={`gl-spine ${isActive ? "is-active" : ""} ${
-                            isOpening ? "is-opening" : ""
-                          }`}
-                        >
-                          <span className="im-spine-embroidery" aria-hidden="true" />
-                          <span className="im-gold-band top-[10px]" aria-hidden="true" />
-                          <div className="relative z-10 flex min-h-0 flex-1 flex-row-reverse items-center justify-center gap-0.5 py-1.5">
-                            <span className="gl-title">
-                              {shortenTitle(book.title)}
-                            </span>
-                            <span className="gl-author">
-                              {shortenTitle(book.author, 20)}
-                            </span>
-                          </div>
-                          <SpineCoverLabel
-                            title={book.title}
-                            src={book.cover_url}
-                          />
-                          <span className="im-gold-band bottom-[7px]" aria-hidden="true" />
-                        </button>
+                        />
                       );
                     })}
                   </div>
@@ -491,65 +381,28 @@ export function GenreShelfView({
                       const height = 226 + (h % 42);
                       const width = 56 + ((h >> 3) % 16);
                       const lean = h % 8 === 0 ? -4 : h % 11 === 0 ? 4 : 0;
-                      const isActive =
-                        currentBook?.open_library_key === book.open_library_key;
-                      const isOpening = openingKey === book.open_library_key;
+                      const isSummerCover =
+                        book.open_library_key === "isbn-9789334640229";
 
                       return (
-                        <button
+                        <ShelfBook3D
                           key={book.open_library_key}
-                          type="button"
-                          onMouseEnter={(e) => scheduleShowPreview(book, e.currentTarget)}
-                          onMouseLeave={scheduleHidePreview}
-                          onFocus={(e) => scheduleShowPreview(book, e.currentTarget, true)}
-                          onBlur={scheduleHidePreview}
-                          onClick={(e) => {
-                            if (tappedKey === book.open_library_key) {
-                              clearTimers();
-                              setSelectedBook(null);
-                              triggerOpen(book);
-                            } else {
-                              scheduleShowPreview(book, e.currentTarget, true);
-                              setTappedKey(book.open_library_key);
-                            }
+                          book={book}
+                          spineColor={isSummerCover ? "#7b4e14" : color}
+                          height={isSummerCover ? 276 : height}
+                          width={isSummerCover ? 84 : width}
+                          lean={isSummerCover ? 0 : lean}
+                          isHalfOut={tappedKey === book.open_library_key}
+                          customSpineArt={isSummerCover ? "/summer-spine-bg.png" : null}
+                          customSpinePosition={isSummerCover ? "center 50%" : undefined}
+                          spineTitle={isSummerCover ? "The Summer of Seventeen" : undefined}
+                          onHalfOut={(b) => setTappedKey(b.open_library_key)}
+                          onReturn={() => setTappedKey(null)}
+                          onOpen={(b) => {
+                            setTappedKey(null);
+                            onOpenBook(b);
                           }}
-                          aria-label={`${book.title} by ${book.author}`}
-                          title={`${book.title} — ${book.author}`}
-                          style={{
-                            backgroundColor: color,
-                            height: `${height}px`,
-                            width: `${width}px`,
-                            transform: isOpening
-                              ? undefined
-                              : isActive
-                              ? `translateY(-6px)${lean ? ` rotate(${lean}deg)` : ""}`
-                              : lean
-                              ? `rotate(${lean}deg)`
-                              : undefined,
-                            transformOrigin: "bottom center",
-                            marginLeft: lean < 0 ? "6px" : undefined,
-                            marginRight: lean > 0 ? "10px" : undefined,
-                          }}
-                          className={`gl-spine ${isActive ? "is-active" : ""} ${
-                            isOpening ? "is-opening" : ""
-                          }`}
-                        >
-                          <span className="im-spine-embroidery" aria-hidden="true" />
-                          <span className="im-gold-band top-[10px]" aria-hidden="true" />
-                          <div className="relative z-10 flex min-h-0 flex-1 flex-row-reverse items-center justify-center gap-0.5 py-1.5">
-                            <span className="gl-title">
-                              {shortenTitle(book.title)}
-                            </span>
-                            <span className="gl-author">
-                              {shortenTitle(book.author, 20)}
-                            </span>
-                          </div>
-                          <SpineCoverLabel
-                            title={book.title}
-                            src={book.cover_url}
-                          />
-                          <span className="im-gold-band bottom-[7px]" aria-hidden="true" />
-                        </button>
+                        />
                       );
                     })}
                   </div>
@@ -560,88 +413,6 @@ export function GenreShelfView({
               </div>
             ))}
           </div>
-
-          {/* Improved Floating Cover Preview beside the spine (~180px full uncropped cover) */}
-          {currentBook && previewPos && (
-            <div
-              role="region"
-              aria-label={`Preview: ${currentBook.title}`}
-              onMouseEnter={clearTimers}
-              onMouseLeave={scheduleHidePreview}
-              style={
-                previewPos.mobile
-                  ? {
-                      position: "fixed",
-                      left: "50%",
-                      bottom: `${previewPos.bottom ?? 16}px`,
-                      transform: "translateX(-50%)",
-                      width: "216px",
-                      maxHeight: "calc(100dvh - 32px)",
-                    }
-                  : {
-                      position: "fixed",
-                      left: `${previewPos.left}px`,
-                      top: `${previewPos.top}px`,
-                      width: "216px",
-                      maxHeight: "calc(100dvh - 24px)",
-                    }
-              }
-              className="z-[120] flex flex-col items-center gap-2.5 overflow-y-auto rounded-sm border border-[#c9a45c]/65 bg-[#1b1008]/97 p-3.5 text-center shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] transition-opacity duration-200 motion-reduce:transition-none"
-            >
-              <PreviewCover
-                title={currentBook.title}
-                author={currentBook.author}
-                src={currentBook.cover_url}
-                color={currentColor}
-                large
-              />
-              <div className="w-full min-w-0">
-                <p className="line-clamp-2 font-serif-display text-[15px] font-semibold leading-snug text-[#f7ecd2]">
-                  {currentBook.title}
-                </p>
-                <p className="mt-0.5 line-clamp-1 text-xs italic text-[#d8c39b]">
-                  {currentBook.author}
-                </p>
-              </div>
-              <div className="flex w-full flex-col gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearTimers();
-                    const b = currentBook;
-                    setSelectedBook(null);
-                    setTappedKey(null);
-                    triggerOpen(b);
-                  }}
-                  className="brass-plate min-h-[38px] w-full rounded-[2px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider"
-                >
-                  Open Book
-                </button>
-                {onAddToReading && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      clearTimers();
-                      const b = currentBook;
-                      setSelectedBook(null);
-                      setTappedKey(null);
-                      onAddToReading(b);
-                    }}
-                    className="min-h-[36px] w-full rounded-[2px] border border-[#c28e97]/65 bg-[#6b2d38] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#fdf5e6] hover:bg-[#7d3542]"
-                  >
-                    Add to Reading
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => onToggleSave(currentBook)}
-                  className="min-h-[36px] w-full rounded-[2px] border border-[#c9a45c]/55 px-3 py-1 text-xs uppercase tracking-wider text-[#f3e6cb] hover:bg-[#331e11]"
-                >
-                  {isSaved(currentBook) ? "Remove" : "Add"}
-                </button>
-              </div>
-            </div>
-          )}
         </>
       )}
 

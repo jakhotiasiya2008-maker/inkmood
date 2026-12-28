@@ -355,6 +355,22 @@ export interface BookRecord {
   spoilerMode?: SpoilerMode;
   hasSetProgress?: boolean;
   reportedSpoilers?: string[];
+  goodreadsUrl?: string;
+  amazonUrl?: string;
+}
+
+/** Validates an author-supplied external URL (http/https only). Returns null if empty or invalid. */
+export function safeExternalHttpUrl(raw?: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
 }
 
 export interface LibraryStoreData {

@@ -1,14 +1,17 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { ExternalLink, Music, ShoppingBag } from "lucide-react";
 import type { Book } from "@/lib/types";
-import type {
-  BeforeYouReadData,
-  BookRecord,
-  InlineComment,
-  LibraryStoreData,
-  ReadingShelfStatus,
+import { renderAsteriskItalics } from "@/lib/summer-of-seventeen";
+import {
+  safeExternalHttpUrl,
+  type BeforeYouReadData,
+  type BookRecord,
+  type InlineComment,
+  type LibraryStoreData,
+  type ReadingShelfStatus,
 } from "@/lib/library-store";
 import { BRAND_MASTHEAD } from "@/lib/brand";
 import { getBuyBookUrl } from "@/lib/goodreads";
@@ -72,7 +75,15 @@ function useSummaryText(book: Book, record: BookRecord) {
   const readerText = record.readerSummary?.trim() || "";
   const olText = book.metadata?.description?.trim() || workDesc?.trim() || "";
   const fullText = readerText || olText;
-  const source = readerText ? "Reader-added" : olText ? "Open Library" : null;
+  const isCustomBook =
+    Boolean(book.open_library_key) && !/^OL\d+W$/i.test(book.open_library_key);
+  const source = readerText
+    ? "Reader-added"
+    : isCustomBook && book.metadata?.description?.trim()
+    ? "Author-provided"
+    : olText
+    ? "Open Library"
+    : null;
 
   // Split long summary cleanly so overflow continues on the right page (no scrollbars!)
   const LEFT_MAX = 480;
@@ -198,7 +209,29 @@ export function ReadingRoomLeftPage({
         <h2 className="text-[clamp(28px,4.2vh,44px)] font-bold leading-[1.06] tracking-[-0.015em] text-[#22160f]">
           {book.title}
         </h2>
-        <p className="mt-1 text-[16px] italic text-[#5e4736]">by {book.author}</p>
+        <p className="mt-1 text-[16px] italic text-[#5e4736]">
+          by{" "}
+          {book.metadata?.author_slug ? (
+            <Link
+              href={`/authors/${book.metadata.author_slug}`}
+              className="underline decoration-[#8f3d24]/50 underline-offset-2 hover:text-[#8f3d24]"
+            >
+              {book.author}
+            </Link>
+          ) : (
+            book.author
+          )}
+        </p>
+        {(book.metadata?.format || book.metadata?.isbn) && (
+          <p className="mt-0.5 text-[11.5px] text-[#6e523a]">
+            {[
+              book.metadata?.format,
+              book.metadata?.isbn ? `ISBN ${book.metadata.isbn}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
       </header>
 
       {/* Compact Before You Read */}
@@ -305,7 +338,7 @@ export function ReadingRoomLeftPage({
               className="float-left mb-2 mr-3.5 w-[40%] max-w-[175px]"
             />
             <p className="ed-dropcap">
-              {leftText}
+              {renderAsteriskItalics(leftText)}
               <InlineCommentBubble
                 count={leftComments.length}
                 label="summary"
@@ -351,6 +384,54 @@ export function ReadingRoomRightPage({
 }) {
   const { rightText } = useSummaryText(book, record);
   const [quoteDrawerOpen, setQuoteDrawerOpen] = useState(false);
+  const [linksOpen, setLinksOpen] = useState(false);
+  const [grInput, setGrInput] = useState(
+    record.goodreadsUrl || book.metadata?.goodreads_url || ""
+  );
+  const [azInput, setAzInput] = useState(
+    record.amazonUrl || book.metadata?.amazon_url || ""
+  );
+  const [linkError, setLinkError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setGrInput(record.goodreadsUrl || book.metadata?.goodreads_url || "");
+    setAzInput(record.amazonUrl || book.metadata?.amazon_url || "");
+  }, [
+    book.open_library_key,
+    record.goodreadsUrl,
+    record.amazonUrl,
+    book.metadata?.goodreads_url,
+    book.metadata?.amazon_url,
+  ]);
+
+  const websiteUrl = safeExternalHttpUrl(book.metadata?.website_url);
+  const goodreadsUrl = safeExternalHttpUrl(
+    record.goodreadsUrl || book.metadata?.goodreads_url
+  );
+  const amazonUrl = safeExternalHttpUrl(
+    record.amazonUrl || book.metadata?.amazon_url
+  );
+  const namyaSetuUrl = safeExternalHttpUrl(book.metadata?.namya_setu_url);
+
+  const handleSaveBookLinks = (e: React.FormEvent) => {
+    e.preventDefault();
+    const grTrim = grInput.trim();
+    const azTrim = azInput.trim();
+    if (grTrim && !safeExternalHttpUrl(grTrim)) {
+      setLinkError("Goodreads link must start with https:// or http://");
+      return;
+    }
+    if (azTrim && !safeExternalHttpUrl(azTrim)) {
+      setLinkError("Amazon link must start with https:// or http://");
+      return;
+    }
+    setLinkError(null);
+    patch({
+      goodreadsUrl: grTrim || undefined,
+      amazonUrl: azTrim || undefined,
+    });
+    setLinksOpen(false);
+  };
 
   const buyUrl =
     book.metadata?.buy_url ||
@@ -420,7 +501,7 @@ export function ReadingRoomRightPage({
             Continued
           </p>
           <p className="line-clamp-5 text-justify text-[14.5px] leading-[1.52] text-[#281b10]">
-            {rightText}
+            {renderAsteriskItalics(rightText)}
           </p>
         </div>
       )}
@@ -586,6 +667,108 @@ export function ReadingRoomRightPage({
             <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
           </a>
         </div>
+
+        {/* Optional author-supplied links (empty ones stay hidden) */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {websiteUrl && (
+            <a
+              href={websiteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mb-btn mb-btn-active inline-flex items-center gap-1 !px-2.5 !py-0.5 !text-[11.5px]"
+            >
+              Visit book website
+              <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+            </a>
+          )}
+          {amazonUrl && (
+            <a
+              href={amazonUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mb-btn inline-flex items-center gap-1 !px-2.5 !py-0.5 !text-[11.5px]"
+            >
+              Get on Amazon
+              <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+            </a>
+          )}
+          {goodreadsUrl && (
+            <a
+              href={goodreadsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mb-btn inline-flex items-center gap-1 !px-2.5 !py-0.5 !text-[11.5px]"
+            >
+              View on Goodreads
+              <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+            </a>
+          )}
+          {namyaSetuUrl && (
+            <a
+              href={namyaSetuUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mb-btn inline-flex items-center gap-1 !px-2.5 !py-0.5 !text-[11.5px]"
+            >
+              View on Namya Setu
+              <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => setLinksOpen((v) => !v)}
+            aria-expanded={linksOpen}
+            className="text-[11px] font-medium text-[#6e523a] underline hover:text-[#3e271a]"
+          >
+            {goodreadsUrl || amazonUrl ? "Edit links" : "Add book links"}
+          </button>
+        </div>
+
+        {linksOpen && (
+          <form
+            onSubmit={handleSaveBookLinks}
+            className="space-y-1.5 rounded-sm border border-[#3e271a]/25 bg-[#fbf4e4] p-2 text-[11.5px]"
+          >
+            <input
+              type="url"
+              value={grInput}
+              onChange={(e) => setGrInput(e.target.value)}
+              placeholder="Goodreads URL (optional)"
+              aria-label="Goodreads URL"
+              className="w-full rounded-[2px] border border-[#3e271a]/30 bg-white/85 px-2 py-1 text-[11.5px] text-[#22160f]"
+            />
+            <input
+              type="url"
+              value={azInput}
+              onChange={(e) => setAzInput(e.target.value)}
+              placeholder="Amazon URL (optional)"
+              aria-label="Amazon URL"
+              className="w-full rounded-[2px] border border-[#3e271a]/30 bg-white/85 px-2 py-1 text-[11.5px] text-[#22160f]"
+            />
+            {linkError && (
+              <p className="text-[11px] text-[#8f2424]">{linkError}</p>
+            )}
+            <div className="flex gap-1.5">
+              <button
+                type="submit"
+                className="mb-btn mb-btn-active !px-2.5 !py-0.5 !text-[11px]"
+              >
+                Save links
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setLinksOpen(false);
+                  setLinkError(null);
+                }}
+                className="mb-btn !px-2.5 !py-0.5 !text-[11px]"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+
         <p className="text-center text-[12.5px] text-[#5e442c]">4</p>
       </div>
 
