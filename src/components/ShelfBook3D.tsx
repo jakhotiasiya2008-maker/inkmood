@@ -151,10 +151,10 @@ export function ShelfBook3D({
   const displayTitle = spineTitle || shorten(book.title, 22);
   const displayAuthor = shorten(book.author, 20);
 
-  // Rest vs half-out real 3D transform: spine stays facing viewer, <= 15 deg side rotation
+  // Rest vs half-out real 3D transform: titled spine stays facing viewer (10 deg side rotation, <= 15 deg)
   const restTransform = lean ? `rotateZ(${lean}deg)` : "translate3d(0,0,0)";
   const halfOutTransform =
-    "translate3d(0, -6px, 42px) rotateX(-8deg) rotateY(-12deg) scale(1.06)";
+    "translate3d(0, -6px, 44px) rotateX(-4deg) rotateY(-10deg) scale(1.06)";
 
   const bookIsHiddenDuringPortal = stage !== "idle";
 
