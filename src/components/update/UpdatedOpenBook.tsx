@@ -35,8 +35,7 @@ const stopFlip = (e: React.SyntheticEvent) => e.stopPropagation();
 const CONTENTS_ITEMS = [
   { num: "I", title: "Overview", subtitle: "Reading room, details & similar books", page: 2 },
   { num: "II", title: "Reviews", subtitle: "Half stars, craft ratings & reactions", page: 4 },
-  { num: "III", title: "Community", subtitle: "The Book Cafe — chapters & debates", page: 6 },
-  { num: "IV", title: "My Mementos", subtitle: "Private quotes, notes & keepsakes", page: 8 },
+  { num: "III", title: "My Mementos", subtitle: "Private quotes, notes & keepsakes", page: 8 },
 ] as const;
 
 export function UpdatedOpenBook({
@@ -775,30 +774,6 @@ export function UpdatedOpenBook({
                           →
                         </span>
                       </button>
-                      {item.title === "Community" && (
-                        <div className="flex flex-wrap gap-x-5 gap-y-1 pb-3 pl-10 text-[14.5px]">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCafeView("characters");
-                              flipTo(spreadMode ? 6 : 7);
-                            }}
-                            className="font-semibold text-[#8f3d24] underline underline-offset-4 hover:opacity-80"
-                          >
-                            Characters
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCafeView("moodboards");
-                              flipTo(spreadMode ? 6 : 7);
-                            }}
-                            className="font-semibold text-[#8f3d24] underline underline-offset-4 hover:opacity-80"
-                          >
-                            Mood Boards
-                          </button>
-                        </div>
-                      )}
                     </li>
                   ))}
                 </ol>

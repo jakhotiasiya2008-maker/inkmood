@@ -297,7 +297,7 @@ export function ReadingRoomLeftPage({
             />
             <div className="space-y-2 pt-2">
               <p className="text-[15px] italic text-[#5e4736]">
-                No spoiler-free summary available yet.
+                Summary coming soon.
               </p>
               <button
                 type="button"

@@ -304,6 +304,17 @@ export default function AuthorProfilePage() {
               <p key={idx}>{renderAsteriskItalics(para)}</p>
             ))}
           </div>
+          {safeExternalHttpUrl(author.websiteUrl) && (
+            <a
+              href={safeExternalHttpUrl(author.websiteUrl)!}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-sm border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:opacity-85"
+            >
+              Visit author website
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          )}
         </div>
       </section>
 

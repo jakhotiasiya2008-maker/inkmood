@@ -38,7 +38,6 @@ export type SummerSection =
   | "playlist"
   | "excerpt"
   | "reviews"
-  | "community"
   | "author";
 
 const SECTIONS: Array<{ id: SummerSection; num: string; title: string; sub: string }> = [
@@ -49,8 +48,7 @@ const SECTIONS: Array<{ id: SummerSection; num: string; title: string; sub: stri
   { id: "playlist", num: "V", title: "Playlist", sub: "Veer's soundtrack (click to play)" },
   { id: "excerpt", num: "VI", title: "Excerpt", sub: "2:57 a.m. — Pages 40 & 41" },
   { id: "reviews", num: "VII", title: "Reviews", sub: "Reader review layout examples" },
-  { id: "community", num: "VIII", title: "Community", sub: "Questions posted as Shelf Mate" },
-  { id: "author", num: "IX", title: "Author", sub: "Vedant Baviskar & links" },
+  { id: "author", num: "VIII", title: "Author", sub: "Vedant Baviskar & links" },
 ];
 
 const PRIVATE_NOTES_KEY = "shelf_mate_sos_private_notes_v1";
@@ -758,174 +756,6 @@ export function SummerOfSeventeenBook({
                 <em>The Summer of Seventeen</em>, they will appear in these
                 cards.
               </p>
-            </div>
-          ),
-        };
-
-      case "community":
-        return {
-          left: (
-            <div className="mb-page-inner gap-3">
-              <div className="flex items-baseline justify-between text-[10.5px] uppercase tracking-[0.2em] text-[#8f3d24]">
-                <span className="font-semibold">Community Prompts</span>
-                <span className="text-[#5e4736]">Posted as Shelf Mate</span>
-              </div>
-              <div className="ed-double-rule" />
-              <div className="space-y-4">
-                {SUMMER_COMMUNITY_PROMPTS.map((p) => {
-                  const hidden = p.isSpoiler && !revealedSpoilers[p.id];
-                  const pReplies = replies.filter((r) => r.promptId === p.id);
-                  return (
-                    <article
-                      key={p.id}
-                      className="space-y-2 rounded-[3px] border border-[#3e271a]/25 bg-[#fffaf0] p-4 shadow-sm"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#8f3d24]">
-                          {p.author}
-                        </span>
-                        {p.isSpoiler && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setRevealedSpoilers((prev) => ({
-                                ...prev,
-                                [p.id]: !prev[p.id],
-                              }))
-                            }
-                            className="inline-flex items-center gap-1 rounded-full border border-[#8f3d24]/45 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#8f3d24]"
-                          >
-                            {hidden ? (
-                              <>
-                                <Eye className="h-3 w-3" /> Reveal spoiler
-                              </>
-                            ) : (
-                              <>
-                                <EyeOff className="h-3 w-3" /> Hide spoiler
-                              </>
-                            )}
-                          </button>
-                        )}
-                      </div>
-                      <h3 className="font-serif-display text-xl font-bold text-[#22160f]">
-                        {p.question}
-                      </h3>
-                      <p
-                        className={`text-sm leading-relaxed text-[#4f3928] ${
-                          hidden ? "select-none blur-sm" : ""
-                        }`}
-                      >
-                        {p.detail}
-                      </p>
-
-                      {pReplies.length > 0 && (
-                        <ul className="space-y-1.5 border-t border-[#3e271a]/15 pt-2">
-                          {pReplies.map((r) => {
-                            const rHidden =
-                              r.isSpoiler && !revealedSpoilers[r.id];
-                            return (
-                              <li
-                                key={r.id}
-                                className="rounded bg-[#f6ead0] px-2.5 py-1.5 text-xs text-[#22160f]"
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="font-semibold">
-                                    {r.author}
-                                  </span>
-                                  {r.isSpoiler && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setRevealedSpoilers((prev) => ({
-                                          ...prev,
-                                          [r.id]: !prev[r.id],
-                                        }))
-                                      }
-                                      className="text-[10px] font-semibold text-[#8f3d24] underline"
-                                    >
-                                      {rHidden ? "Reveal" : "Hide"}
-                                    </button>
-                                  )}
-                                </div>
-                                <p className={rHidden ? "blur-sm" : ""}>
-                                  {r.body}
-                                </p>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
-            </div>
-          ),
-          right: (
-            <div className="mb-page-inner gap-3">
-              <div className="flex items-baseline justify-between text-[10.5px] uppercase tracking-[0.2em] text-[#8f3d24]">
-                <span className="font-semibold">Add Your Thought</span>
-                <span className="text-[#5e4736]">Browser storage</span>
-              </div>
-              <div className="ed-double-rule" />
-              <div className="space-y-4">
-                {SUMMER_COMMUNITY_PROMPTS.map((p) => (
-                  <form
-                    key={p.id}
-                    onSubmit={(e) => addReply(e, p.id)}
-                    className="space-y-2 rounded-[3px] border border-[#3e271a]/20 bg-[#fffaf0] p-3.5"
-                  >
-                    <p className="font-serif-display text-sm font-semibold text-[#22160f]">
-                      Reply to: “{p.question}”
-                    </p>
-                    <input
-                      type="text"
-                      value={replyNames[p.id] || ""}
-                      onChange={(e) =>
-                        setReplyNames((prev) => ({
-                          ...prev,
-                          [p.id]: e.target.value,
-                        }))
-                      }
-                      placeholder="Your name (optional)"
-                      className="w-full rounded-[2px] border border-[#3e271a]/25 bg-white px-2.5 py-1.5 text-xs text-[#22160f]"
-                    />
-                    <textarea
-                      rows={2}
-                      value={replyDrafts[p.id] || ""}
-                      onChange={(e) =>
-                        setReplyDrafts((prev) => ({
-                          ...prev,
-                          [p.id]: e.target.value,
-                        }))
-                      }
-                      placeholder="Share your answer…"
-                      className="w-full rounded-[2px] border border-[#3e271a]/25 bg-white px-2.5 py-1.5 text-xs text-[#22160f]"
-                    />
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <label className="inline-flex items-center gap-1.5 text-[11px] text-[#5e4736]">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(replySpoilers[p.id])}
-                          onChange={(e) =>
-                            setReplySpoilers((prev) => ({
-                              ...prev,
-                              [p.id]: e.target.checked,
-                            }))
-                          }
-                        />
-                        Spoiler
-                      </label>
-                      <button
-                        type="submit"
-                        className="mb-btn mb-btn-active !px-3 !py-1 !text-[12px]"
-                      >
-                        Post reply
-                      </button>
-                    </div>
-                  </form>
-                ))}
-              </div>
             </div>
           ),
         };

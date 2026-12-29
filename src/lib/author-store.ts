@@ -38,6 +38,7 @@ export interface AuthorProfile {
   tagline: string;
   photoUrl?: string;
   bio: string;
+  websiteUrl?: string;
   isDemo?: boolean;
   books: AuthorBook[];
   posts: AuthorPost[];
@@ -150,38 +151,53 @@ import {
   VEDANT_AUTHOR_ID,
   VEDANT_AUTHOR_PROFILE,
 } from "./summer-of-seventeen";
+import {
+  PAYAL_AUTHOR_ID,
+  PAYAL_AUTHOR_PROFILE,
+} from "./payal-books";
 
-function withVedant(authors: AuthorProfile[]): AuthorProfile[] {
-  const existing = authors.find((a) => a.id === VEDANT_AUTHOR_ID);
-  if (!existing) {
-    return [VEDANT_AUTHOR_PROFILE, ...authors];
-  }
-  if (existing.photoUrl === "/vedant.jpg") {
-    return authors.map((a) =>
+function withFeaturedAuthors(authors: AuthorProfile[]): AuthorProfile[] {
+  let next = [...authors];
+  const existingVedant = next.find((a) => a.id === VEDANT_AUTHOR_ID);
+  if (!existingVedant) {
+    next = [VEDANT_AUTHOR_PROFILE, ...next];
+  } else if (existingVedant.photoUrl === "/vedant.jpg") {
+    next = next.map((a) =>
       a.id === VEDANT_AUTHOR_ID
         ? { ...a, photoUrl: VEDANT_AUTHOR_PROFILE.photoUrl }
         : a
     );
   }
-  return authors;
+  const existingPayal = next.find((a) => a.id === PAYAL_AUTHOR_ID);
+  if (!existingPayal) {
+    next = [PAYAL_AUTHOR_PROFILE, ...next];
+  } else if (
+    existingPayal.bio === "Book Coach and Author." ||
+    existingPayal.books.some((b) => b.description.includes("Coming soon"))
+  ) {
+    next = next.map((a) =>
+      a.id === PAYAL_AUTHOR_ID ? { ...PAYAL_AUTHOR_PROFILE, posts: a.posts, announcements: a.announcements } : a
+    );
+  }
+  return next;
 }
 
 export function loadAuthorStore(): AuthorStoreData {
   if (typeof window === "undefined") {
-    return { authors: withVedant(DEFAULT_AUTHORS) };
+    return { authors: withFeaturedAuthors(DEFAULT_AUTHORS) };
   }
   try {
     const raw = window.localStorage.getItem(AUTHOR_STORE_KEY);
     if (!raw) {
-      return { authors: withVedant(DEFAULT_AUTHORS) };
+      return { authors: withFeaturedAuthors(DEFAULT_AUTHORS) };
     }
     const parsed = JSON.parse(raw) as AuthorStoreData;
     if (!parsed || !Array.isArray(parsed.authors)) {
-      return { authors: withVedant(DEFAULT_AUTHORS) };
+      return { authors: withFeaturedAuthors(DEFAULT_AUTHORS) };
     }
-    return { authors: withVedant(parsed.authors) };
+    return { authors: withFeaturedAuthors(parsed.authors) };
   } catch {
-    return { authors: withVedant(DEFAULT_AUTHORS) };
+    return { authors: withFeaturedAuthors(DEFAULT_AUTHORS) };
   }
 }
 

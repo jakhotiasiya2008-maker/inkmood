@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, ArrowLeft, BookOpen, List, Loader2, RotateCcw } from "lucide-react";
+import { AlertCircle, ArrowLeft, BookOpen, List, Loader2, RotateCcw, Users } from "lucide-react";
 import type { Book } from "@/lib/types";
 import { ShelfBook3D } from "./ShelfBook3D";
+import { GenreCommunityPanel } from "./GenreCommunityPanel";
 
 // Deep muted vintage cloth & leather palette matching landing page
 const SPINE_PALETTE = [
@@ -178,6 +179,7 @@ export function GenreShelfView({
 }) {
   const [tappedKey, setTappedKey] = useState<string | null>(null);
   const [showListView, setShowListView] = useState(false);
+  const [genreTab, setGenreTab] = useState<"browse" | "community">("browse");
 
   // Escape smoothly returns any half-slid-out book back into the shelf
   useEffect(() => {
@@ -240,15 +242,67 @@ export function GenreShelfView({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowListView((v) => !v)}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[2px] border border-[#b58b42]/50 bg-[#22130b] px-3 py-1.5 text-xs font-medium text-[#e9d8b6] hover:bg-[#311d11]"
-        >
-          <List className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{showListView ? "Bookcase View" : "List View"}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Two clear genre options: Browse (bookshelf) and Community (genre threads) */}
+          <div
+            role="tablist"
+            aria-label={`${genreLabel} view`}
+            className="inline-flex rounded-[2px] border border-[#b58b42]/50 bg-[#1a0f08] p-0.5"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={genreTab === "browse"}
+              onClick={() => setGenreTab("browse")}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[2px] px-3.5 py-1 text-xs font-semibold uppercase tracking-wider transition ${
+                genreTab === "browse"
+                  ? "brass-plate"
+                  : "text-[#e9d8b6] hover:bg-[#2c1a0f]"
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              Browse
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={genreTab === "community"}
+              onClick={() => {
+                setTappedKey(null);
+                setGenreTab("community");
+              }}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[2px] px-3.5 py-1 text-xs font-semibold uppercase tracking-wider transition ${
+                genreTab === "community"
+                  ? "brass-plate"
+                  : "text-[#e9d8b6] hover:bg-[#2c1a0f]"
+              }`}
+            >
+              <Users className="h-3.5 w-3.5" aria-hidden="true" />
+              Community
+            </button>
+          </div>
+
+          {genreTab === "browse" && (
+            <button
+              type="button"
+              onClick={() => setShowListView((v) => !v)}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[2px] border border-[#b58b42]/50 bg-[#22130b] px-3 py-1.5 text-xs font-medium text-[#e9d8b6] hover:bg-[#311d11]"
+            >
+              <List className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{showListView ? "Bookcase View" : "List View"}</span>
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* COMMUNITY VIEW: Genre-wise discussion threads */}
+      {genreTab === "community" ? (
+        <GenreCommunityPanel
+          genreLabel={genreLabel}
+          availableBookTitles={books.map((b) => b.title)}
+        />
+      ) : (
+        <>
 
       {/* Loading State */}
       {loading && (
@@ -464,6 +518,8 @@ export function GenreShelfView({
             })}
           </ul>
         </div>
+      )}
+        </>
       )}
     </section>
   );

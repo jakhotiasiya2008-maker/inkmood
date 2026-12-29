@@ -68,14 +68,24 @@ export function ShelfBook3D({
   skipOpenPortal = false,
 }: ShelfBook3DProps) {
   const btnRef = useRef<HTMLButtonElement | null>(null);
+  const hoverTimerRef = useRef<number | null>(null);
+  const isPointerHoverRef = useRef(false);
   const [coverFailed, setCoverFailed] = useState(false);
   const [labelFailed, setLabelFailed] = useState(false);
   const [stage, setStage] = useState<"idle" | "turn" | "open">("idle");
   const [startRect, setStartRect] = useState<DOMRect | null>(null);
   const [mounted, setMounted] = useState(false);
 
+  const clearHoverTimer = () => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+  };
+
   useEffect(() => {
     setMounted(true);
+    return () => clearHoverTimer();
   }, []);
 
   const coverSrc = coverFailed ? null : upgradeCoverUrl(book.cover_url);
@@ -135,7 +145,45 @@ export function ShelfBook3D({
     }, 1060);
   };
 
+  // Hover pull-out (desktop mouse only) with ~100ms delay so sweeping across shelves doesn't make books jump.
+  // Attached to the steady non-moving .sb3d-slot wrapper so the hit-area never shifts or flickers.
+  const handleSlotPointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || stage !== "idle") return;
+    isPointerHoverRef.current = true;
+    clearHoverTimer();
+    hoverTimerRef.current = window.setTimeout(() => {
+      if (isPointerHoverRef.current) {
+        onHalfOut(book, btnRef.current);
+      }
+    }, 100);
+  };
+
+  const handleSlotPointerLeave = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
+    isPointerHoverRef.current = false;
+    clearHoverTimer();
+    if (isHalfOut && stage === "idle") {
+      onReturn();
+    }
+  };
+
+  const handleFocus = () => {
+    if (stage !== "idle") return;
+    clearHoverTimer();
+    if (!isHalfOut) {
+      onHalfOut(book, btnRef.current);
+    }
+  };
+
+  const handleBlur = () => {
+    clearHoverTimer();
+    if (isHalfOut && stage === "idle" && !isPointerHoverRef.current) {
+      onReturn();
+    }
+  };
+
   const handleClick = () => {
+    clearHoverTimer();
     if (stage !== "idle") return;
     if (!isHalfOut) {
       onHalfOut(book, btnRef.current);
@@ -151,10 +199,10 @@ export function ShelfBook3D({
   const displayTitle = spineTitle || shorten(book.title, 22);
   const displayAuthor = shorten(book.author, 20);
 
-  // Rest vs half-out real 3D transform: titled spine stays facing viewer (10 deg side rotation, <= 15 deg)
+  // Rest vs tilted 3D pop-out: slides out, tilts & turns in true 3D to reveal the front cover
   const restTransform = lean ? `rotateZ(${lean}deg)` : "translate3d(0,0,0)";
   const halfOutTransform =
-    "translate3d(0, -6px, 44px) rotateX(-4deg) rotateY(-10deg) scale(1.06)";
+    "translate3d(0, -10px, 90px) rotateX(-6deg) rotateY(-46deg) scale(1.05)";
 
   const bookIsHiddenDuringPortal = stage !== "idle";
 
@@ -162,6 +210,8 @@ export function ShelfBook3D({
     <>
       <div
         className={`sb3d-slot ${isHalfOut ? "is-half-out" : ""}`}
+        onPointerEnter={handleSlotPointerEnter}
+        onPointerLeave={handleSlotPointerLeave}
         style={{
           width: `${width}px`,
           height: `${height}px`,
@@ -169,11 +219,11 @@ export function ShelfBook3D({
           marginRight: lean > 0 ? "9px" : undefined,
         }}
       >
-        {/* Small title & author label above the half-pulled-out book (no card, no buttons) */}
+        {/* Small title & author label positioned cleanly above the tilted book */}
         {isHalfOut && stage === "idle" && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-full left-0 z-50 mb-4 max-w-[200px] text-left drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]"
+            className="pointer-events-none absolute bottom-full left-0 z-50 mb-10 max-w-[210px] text-left drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
           >
             <p className="truncate font-serif-display text-xs font-semibold leading-tight text-[#f7ecd2]">
               {book.title}
@@ -190,6 +240,8 @@ export function ShelfBook3D({
           ref={btnRef}
           type="button"
           onClick={handleClick}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
           aria-expanded={isHalfOut}
           aria-label={book.author ? `${book.title} by ${book.author}` : book.title}
           title={book.author ? `${book.title} — ${book.author}` : book.title}

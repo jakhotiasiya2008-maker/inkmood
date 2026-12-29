@@ -32,6 +32,7 @@ import { ShelfBook3D } from "@/components/ShelfBook3D";
 import { MinimalOpenBook } from "@/components/MinimalOpenBook";
 import { UpdatedOpenBook } from "@/components/update/UpdatedOpenBook";
 import { SummerOfSeventeenBook } from "@/components/update/SummerOfSeventeenBook";
+import { PayalBookReader } from "@/components/update/PayalBookReader";
 import { PersonalizedBookshelf } from "@/components/PersonalizedBookshelf";
 import { BRAND_NAME } from "@/lib/brand";
 import { USE_UPDATE } from "@/lib/feature-flags";
@@ -40,6 +41,13 @@ import {
   VEDANT_AUTHOR_ID,
   safeAssetOrHttpUrl,
 } from "@/lib/summer-of-seventeen";
+import {
+  FEATURED_BOOK_SIZE,
+  PAYAL_AUTHOR_ID,
+  PAYAL_BOOKS,
+  PAYAL_BOOK_DETAILS,
+  PAYAL_SPINE_COLORS,
+} from "@/lib/payal-books";
 import {
   getFeaturedExpiryDate,
   isFeaturedActive,
@@ -209,6 +217,7 @@ export default function InkmoodLandingPage() {
       const bookKey = new URLSearchParams(window.location.search).get("book");
       if (bookKey) {
         const localMatches = [
+          ...PAYAL_BOOKS,
           SUMMER_OF_SEVENTEEN_BOOK,
           HARRY_POTTER_BOOK,
           CHRISTMAS_CAROL_BOOK,
@@ -623,12 +632,20 @@ export default function InkmoodLandingPage() {
                   Featured This Month
                 </h2>
               </div>
-              <Link
-                href={`/authors/${VEDANT_AUTHOR_ID}`}
-                className="sm-featured-link text-xs font-semibold underline underline-offset-2 hover:opacity-80"
-              >
-                {SUMMER_OF_SEVENTEEN_BOOK.author} →
-              </Link>
+              <div className="flex flex-wrap items-center gap-4">
+                <Link
+                  href={`/authors/${PAYAL_AUTHOR_ID}`}
+                  className="sm-featured-link text-xs font-semibold underline underline-offset-2 hover:opacity-80"
+                >
+                  Payal Patnaik →
+                </Link>
+                <Link
+                  href={`/authors/${VEDANT_AUTHOR_ID}`}
+                  className="sm-featured-link text-xs font-semibold underline underline-offset-2 hover:opacity-80"
+                >
+                  {SUMMER_OF_SEVENTEEN_BOOK.author} →
+                </Link>
+              </div>
             </div>
 
             <div className="im-wood-case !max-w-[960px]">
@@ -638,76 +655,79 @@ export default function InkmoodLandingPage() {
               </div>
 
               <div
-                className="im-shelf-bay !items-end !justify-start !gap-3 !px-6 !pb-0 !pt-8 sm:!gap-5 sm:!px-8"
+                className="im-shelf-bay !items-end !justify-center !gap-5 !px-6 !pb-0 !pt-12 flex-wrap sm:!px-8"
                 aria-label="Featured This Month wooden shelf"
               >
-                {/* Upright book spine using cover.png golden field & doorway art */}
-                {(() => {
-                  const isHalfOut =
-                    featuredHalfOutKey ===
-                    SUMMER_OF_SEVENTEEN_BOOK.open_library_key;
-                  return (
-                    <div className="flex flex-wrap items-center gap-6 sm:gap-9">
-                      <ShelfBook3D
-                        book={SUMMER_OF_SEVENTEEN_BOOK}
-                        spineColor="#7b4e14"
-                        height={282}
-                        width={88}
-                        isHalfOut={isHalfOut}
-                        customSpineArt="/summer-spine-bg.png"
-                        customSpinePosition="center 50%"
-                        spineTitle="The Summer of Seventeen"
-                        onHalfOut={(b) =>
-                          setFeaturedHalfOutKey(b.open_library_key)
-                        }
-                        onReturn={() => setFeaturedHalfOutKey(null)}
-                        onOpen={(b) => {
-                          setFeaturedHalfOutKey(null);
-                          handleOpenBook(b, true);
-                        }}
-                      />
+                {/* Exact same shared size (FEATURED_BOOK_SIZE), equally spaced & centred */}
+                {PAYAL_BOOKS.map((pBook) => (
+                  <ShelfBook3D
+                    key={pBook.open_library_key}
+                    book={pBook}
+                    spineColor={PAYAL_SPINE_COLORS[pBook.open_library_key] || "#5e2a34"}
+                    height={FEATURED_BOOK_SIZE.height}
+                    width={FEATURED_BOOK_SIZE.width}
+                    spineTitle={PAYAL_BOOK_DETAILS[pBook.open_library_key]?.spineTitle}
+                    isHalfOut={featuredHalfOutKey === pBook.open_library_key}
+                    onHalfOut={(b) => setFeaturedHalfOutKey(b.open_library_key)}
+                    onReturn={() => setFeaturedHalfOutKey(null)}
+                    onOpen={(b) => {
+                      setFeaturedHalfOutKey(null);
+                      handleOpenBook(b, true);
+                    }}
+                  />
+                ))}
 
-                      <div className="mb-6 min-w-[200px] max-w-sm space-y-2">
-                        <h3 className="font-serif-display text-2xl font-semibold leading-tight text-[#f7ecd2] sm:text-3xl">
-                          {SUMMER_OF_SEVENTEEN_BOOK.title}
-                        </h3>
-                        <p className="text-sm italic text-[#e3c993]">
-                          by{" "}
-                          <Link
-                            href={`/authors/${VEDANT_AUTHOR_ID}`}
-                            className="font-semibold not-italic text-[#f7ecd2] underline decoration-[#d4b168]/60 underline-offset-4 hover:text-[#ebd093]"
-                          >
-                            {SUMMER_OF_SEVENTEEN_BOOK.author}
-                          </Link>
-                        </p>
-                        <p className="pt-1 font-serif-display text-base italic leading-relaxed text-[#e8d9bc]">
-                          “Some summers change us the most.”
-                        </p>
-                        <div className="flex flex-wrap items-center gap-3 pt-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFeaturedHalfOutKey(null);
-                              handleOpenBook(SUMMER_OF_SEVENTEEN_BOOK, true);
-                            }}
-                            className="brass-plate inline-flex min-h-[42px] items-center gap-2 rounded-[2px] px-5 py-2 text-xs font-bold uppercase tracking-[0.12em]"
-                          >
-                            <BookOpen className="h-4 w-4" aria-hidden="true" />
-                            Open this book
-                          </button>
-                          <Link
-                            href={`/books/${encodeURIComponent(
-                              SUMMER_OF_SEVENTEEN_BOOK.open_library_key
-                            )}`}
-                            className="text-xs font-semibold text-[#e3c993] underline underline-offset-2 hover:text-[#f7ecd2]"
-                          >
-                            Full book page
-                          </Link>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
+                <ShelfBook3D
+                  book={SUMMER_OF_SEVENTEEN_BOOK}
+                  spineColor="#7b4e14"
+                  height={FEATURED_BOOK_SIZE.height}
+                  width={FEATURED_BOOK_SIZE.width}
+                  isHalfOut={
+                    featuredHalfOutKey ===
+                    SUMMER_OF_SEVENTEEN_BOOK.open_library_key
+                  }
+                  customSpineArt="/summer-spine-bg.png"
+                  customSpinePosition="center 50%"
+                  spineTitle="The Summer of Seventeen"
+                  onHalfOut={(b) => setFeaturedHalfOutKey(b.open_library_key)}
+                  onReturn={() => setFeaturedHalfOutKey(null)}
+                  onOpen={(b) => {
+                    setFeaturedHalfOutKey(null);
+                    handleOpenBook(b, true);
+                  }}
+                />
+
+                {/* Catalogue books filling the rest of the shelf (NOT labelled as featured) */}
+                <ShelfBook3D
+                  book={HARRY_POTTER_BOOK}
+                  spineColor="#1d4233"
+                  height={FEATURED_BOOK_SIZE.height}
+                  width={FEATURED_BOOK_SIZE.width}
+                  isHalfOut={
+                    featuredHalfOutKey === HARRY_POTTER_BOOK.open_library_key
+                  }
+                  onHalfOut={(b) => setFeaturedHalfOutKey(b.open_library_key)}
+                  onReturn={() => setFeaturedHalfOutKey(null)}
+                  onOpen={(b) => {
+                    setFeaturedHalfOutKey(null);
+                    handleOpenBook(b, true);
+                  }}
+                />
+                <ShelfBook3D
+                  book={CHRISTMAS_CAROL_BOOK}
+                  spineColor="#6d202d"
+                  height={FEATURED_BOOK_SIZE.height}
+                  width={FEATURED_BOOK_SIZE.width}
+                  isHalfOut={
+                    featuredHalfOutKey === CHRISTMAS_CAROL_BOOK.open_library_key
+                  }
+                  onHalfOut={(b) => setFeaturedHalfOutKey(b.open_library_key)}
+                  onReturn={() => setFeaturedHalfOutKey(null)}
+                  onOpen={(b) => {
+                    setFeaturedHalfOutKey(null);
+                    handleOpenBook(b, true);
+                  }}
+                />
               </div>
               <div className="im-wood-plank" aria-hidden="true" />
             </div>
@@ -899,6 +919,12 @@ export default function InkmoodLandingPage() {
                 className="sm-about-kicker font-semibold underline underline-offset-2"
               >
                 Explore Authors (demo)
+              </Link>
+              <Link
+                href="/authors-corner"
+                className="sm-about-kicker font-semibold underline underline-offset-2"
+              >
+                Author&apos;s Corner
               </Link>
               <Link
                 href="/featured"
@@ -1242,6 +1268,15 @@ export default function InkmoodLandingPage() {
         activeBook.open_library_key ===
         SUMMER_OF_SEVENTEEN_BOOK.open_library_key ? (
           <SummerOfSeventeenBook
+            record={getBookRecord(store, activeBook)}
+            onUpdateRecord={(p) =>
+              handleUpdateRecord(activeBook.open_library_key, p)
+            }
+            onClose={handleCloseBook}
+          />
+        ) : PAYAL_BOOK_DETAILS[activeBook.open_library_key] ? (
+          <PayalBookReader
+            bookKey={activeBook.open_library_key}
             record={getBookRecord(store, activeBook)}
             onUpdateRecord={(p) =>
               handleUpdateRecord(activeBook.open_library_key, p)

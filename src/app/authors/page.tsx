@@ -102,6 +102,12 @@ export default function AuthorsDirectoryPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
+            href="/authors-corner"
+            className="inline-flex min-h-[42px] items-center rounded-sm border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)] transition hover:opacity-85"
+          >
+            Author&apos;s Corner
+          </Link>
+          <Link
             href="/admin"
             className="inline-flex min-h-[42px] items-center rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--ink-muted)] transition hover:bg-[var(--surface)] hover:text-[var(--ink)]"
           >
