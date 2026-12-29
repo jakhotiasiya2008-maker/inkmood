@@ -535,6 +535,16 @@ export default function InkmoodLandingPage() {
       if (wantsSos && !alreadyHasSos) {
         found = [SUMMER_OF_SEVENTEEN_BOOK, ...found];
       }
+      const payalMatches = PAYAL_BOOKS.filter((pb) => {
+        const hay = `${pb.title} ${pb.author} ${(pb.metadata.tags || []).join(" ")}`.toLowerCase();
+        return (
+          hay.includes(qLower) ||
+          (qLower.includes("payal") || qLower.includes("patnaik"))
+        );
+      }).filter((pb) => !found.some((f) => f.open_library_key === pb.open_library_key));
+      if (payalMatches.length > 0) {
+        found = [...payalMatches, ...found];
+      }
       setSearchResults(found);
 
       // Fetch similar books by top result's author & subject, without duplicates
@@ -677,6 +687,7 @@ export default function InkmoodLandingPage() {
                   />
                 ))}
 
+                {/* ONLY the 4 featured books, centred and equally spaced at shared size */}
                 <ShelfBook3D
                   book={SUMMER_OF_SEVENTEEN_BOOK}
                   spineColor="#7b4e14"
@@ -689,38 +700,6 @@ export default function InkmoodLandingPage() {
                   customSpineArt="/summer-spine-bg.png"
                   customSpinePosition="center 50%"
                   spineTitle="The Summer of Seventeen"
-                  onHalfOut={(b) => setFeaturedHalfOutKey(b.open_library_key)}
-                  onReturn={() => setFeaturedHalfOutKey(null)}
-                  onOpen={(b) => {
-                    setFeaturedHalfOutKey(null);
-                    handleOpenBook(b, true);
-                  }}
-                />
-
-                {/* Catalogue books filling the rest of the shelf (NOT labelled as featured) */}
-                <ShelfBook3D
-                  book={HARRY_POTTER_BOOK}
-                  spineColor="#1d4233"
-                  height={FEATURED_BOOK_SIZE.height}
-                  width={FEATURED_BOOK_SIZE.width}
-                  isHalfOut={
-                    featuredHalfOutKey === HARRY_POTTER_BOOK.open_library_key
-                  }
-                  onHalfOut={(b) => setFeaturedHalfOutKey(b.open_library_key)}
-                  onReturn={() => setFeaturedHalfOutKey(null)}
-                  onOpen={(b) => {
-                    setFeaturedHalfOutKey(null);
-                    handleOpenBook(b, true);
-                  }}
-                />
-                <ShelfBook3D
-                  book={CHRISTMAS_CAROL_BOOK}
-                  spineColor="#6d202d"
-                  height={FEATURED_BOOK_SIZE.height}
-                  width={FEATURED_BOOK_SIZE.width}
-                  isHalfOut={
-                    featuredHalfOutKey === CHRISTMAS_CAROL_BOOK.open_library_key
-                  }
                   onHalfOut={(b) => setFeaturedHalfOutKey(b.open_library_key)}
                   onReturn={() => setFeaturedHalfOutKey(null)}
                   onOpen={(b) => {

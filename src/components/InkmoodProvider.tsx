@@ -377,7 +377,7 @@ export function InkmoodProvider({ children }: { children: React.ReactNode }) {
         username: cleanUsername,
         display_name: displayName.trim() || "New Reader",
         avatar_url: null,
-        bio: "Just joined Inkmood.",
+        bio: "Just joined Shelf Mate.",
         current_book_id: state.books[0]?.id ?? null,
         theme_config: THEME_PRESETS[0].config,
         is_admin: false,
@@ -388,7 +388,7 @@ export function InkmoodProvider({ children }: { children: React.ReactNode }) {
         profiles: [newProfile, ...prev.profiles],
         currentUserId: newProfile.id,
       }));
-      showToast(`Welcome to Inkmood, ${newProfile.display_name}!`);
+      showToast(`Welcome to Shelf Mate, ${newProfile.display_name}!`);
       return {};
     },
     [isLiveSupabase, state.books, showToast]
@@ -1041,7 +1041,7 @@ export function InkmoodProvider({ children }: { children: React.ReactNode }) {
         };
         return { ...prev, reports: [report, ...prev.reports] };
       });
-      showToast("Report submitted. Thank you for keeping Inkmood cozy.");
+      showToast("Report submitted. Thank you for keeping Shelf Mate cozy.");
     },
     [showToast]
   );

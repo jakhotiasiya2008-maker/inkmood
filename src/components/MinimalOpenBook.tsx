@@ -609,7 +609,7 @@ export function MinimalOpenBook({
                   <div className="flex aspect-[2/3] w-[220px] flex-col items-center justify-center rounded-[2px] border-2 border-[#c8a566]/70 bg-[#4b231e] p-6 text-center shadow-[0_22px_40px_-14px_rgba(0,0,0,0.75)] sm:w-[260px]">
                     <div className="flex h-full w-full flex-col items-center justify-center border border-[#c8a566]/45 px-4 py-6">
                       <p className="text-[11px] uppercase tracking-[0.22em] text-[#e0c182]/85">
-                        Inkmood Edition
+                        Shelf Mate Edition
                       </p>
                       <h1 className="mt-4 text-[26px] font-semibold leading-tight text-[#f5e6c5]">
                         {book.title}
@@ -653,7 +653,7 @@ export function MinimalOpenBook({
                   style={{ animationDelay: "0.05s" }}
                 >
                   <span className="font-semibold text-[#6b2d38]">
-                    The Inkmood Edition
+                    The Shelf Mate Edition
                   </span>
                   <span className="text-[13px] tracking-[0.12em]">
                     {editorial.genreLabel}
@@ -1387,7 +1387,7 @@ export function MinimalOpenBook({
             <div className="flex h-full w-full flex-col items-center justify-center px-6 py-8 text-center">
               <div className="border border-[#c8a566]/35 px-8 py-6">
                 <p className="text-[12px] uppercase tracking-[0.26em] text-[#e0c182]/80">
-                  Inkmood
+                  Shelf Mate
                 </p>
                 <p className="mt-2 text-[15px] italic text-[#dfcaa0]/85">
                   Finis

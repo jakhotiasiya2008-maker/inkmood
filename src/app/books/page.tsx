@@ -218,7 +218,7 @@ export default function BooksPage() {
 
       <section className="space-y-3">
         <h2 className="font-serif-display text-xl font-semibold">
-          Popular on Inkmood
+          Popular on Shelf Mate
         </h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {books.map(renderBookCard)}

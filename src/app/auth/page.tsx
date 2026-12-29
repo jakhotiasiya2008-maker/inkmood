@@ -60,7 +60,7 @@ export default function AuthPage() {
             <Feather className="h-4.5 w-4.5" />
           </span>
           <span className="font-serif-display text-2xl font-semibold">
-            Inkmood
+            Shelf Mate
           </span>
         </Link>
 
@@ -93,7 +93,7 @@ export default function AuthPage() {
                 <Feather className="h-4 w-4" />
               </span>
               <span className="font-serif-display text-xl font-semibold">
-                Inkmood
+                Shelf Mate
               </span>
             </Link>
             <h2 className="font-serif-display text-3xl font-semibold">
@@ -225,7 +225,7 @@ export default function AuthPage() {
           </form>
 
           <p className="text-center text-xs text-[var(--ink-muted)]">
-            {mode === "signin" ? "New to Inkmood?" : "Already have an account?"}{" "}
+            {mode === "signin" ? "New to Shelf Mate?" : "Already have an account?"}{" "}
             <button
               type="button"
               onClick={() => {

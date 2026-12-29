@@ -43,7 +43,7 @@ const PAGES = [
     num: 6,
     title: "Page Six",
     subtitle: "The Final Leaf",
-    body: "Drag the outer left corner backward or click Previous to curl back toward Page One. Once you approve this curl test, we will put this exact engine into the real Inkmood open book.",
+    body: "Drag the outer left corner backward or click Previous to curl back toward Page One. Once you approve this curl test, we will put this exact engine into the real Shelf Mate open book.",
     note: "Third spread · Right leaf",
   },
 ];

@@ -147,7 +147,7 @@ export default function CataloguePreviewPage() {
           {/* Running Header */}
           <header className="space-y-1">
             <div className="flex items-baseline justify-between font-mono-note text-[10px] uppercase tracking-[0.2em] text-[#4a3623]">
-              <span>Inkmood Book Catalogue</span>
+              <span>Shelf Mate Book Catalogue</span>
               <span>Section IV · Cast</span>
               <span>No. 01</span>
             </div>

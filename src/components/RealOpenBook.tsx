@@ -1238,7 +1238,7 @@ export function RealOpenBook({
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
               <p className="mt-1.5 text-[11.5px] italic opacity-75">
-                Affiliate disclosure: Inkmood may earn a small commission from qualifying book purchases at no extra cost to you.
+                Affiliate disclosure: Shelf Mate may earn a small commission from qualifying book purchases at no extra cost to you.
               </p>
             </div>
             <div className="mt-auto text-center text-[0.8em]">6</div>

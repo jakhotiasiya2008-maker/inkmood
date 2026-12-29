@@ -226,29 +226,39 @@ export function PayalBookReader({
       case "about":
         return {
           left: (
-            <div className="mb-page-inner gap-4">
+            <div className="mb-page-inner gap-3">
               <div className="flex items-baseline justify-between gap-2 text-[10.5px] uppercase tracking-[0.2em] text-[#8f3d24]">
                 <span className="font-semibold">{BRAND_MASTHEAD}</span>
-                <span className="text-[#5e4736]">About this book</span>
+                <span className="text-[#5e4736]">Overview</span>
               </div>
               <div className="ed-double-rule" />
-              <header>
-                <h2 className="font-serif-display text-3xl font-bold leading-tight text-[#22160f]">
+              <header className="text-center">
+                <h2 className="font-serif-display text-[clamp(26px,3.8vh,40px)] font-bold leading-[1.08] text-[#22160f]">
                   {details.title}
                 </h2>
                 {details.subtitle && (
-                  <p className="mt-1 text-base italic text-[#634833]">
+                  <p className="mt-1 text-sm italic text-[#634833]">
                     {details.subtitle}
                   </p>
                 )}
-                <p className="mt-1 text-sm font-medium text-[#5e4736]">
+                <p className="mt-1 text-[15px] italic text-[#5e4736]">
                   {details.authorLabel}
                 </p>
               </header>
 
-              <p className="ed-dropcap text-[16.5px] leading-[1.65] text-[#261910]">
-                {details.about}
-              </p>
+              <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-[145px_1fr]">
+                {!coverFailed && (
+                  <img
+                    src={details.coverUrl}
+                    alt={`${details.title} cover`}
+                    onError={() => setCoverFailed(true)}
+                    className="mx-auto w-[140px] rounded-[2px] object-contain shadow-[0_10px_22px_rgba(32,16,8,0.28)] sm:w-full"
+                  />
+                )}
+                <p className={`ed-dropcap text-justify text-[16px] leading-[1.62] text-[#261910] ${coverFailed ? "sm:col-span-2" : ""}`}>
+                  {details.about}
+                </p>
+              </div>
 
               <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-[#3e271a]/25 pt-3">
                 <a

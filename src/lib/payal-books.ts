@@ -32,7 +32,7 @@ export const PAYAL_BOOK_DETAILS: Record<string, PayalBookDetails> = {
     title: "Unchase: A Journey Back to You",
     authorLabel: "Payal Patnaik",
     about:
-      "A guide to stepping out of hustle and burnout, moving from exhaustion towards energy, calm and presence. It draws on the author's corporate leadership experience and on yoga and meditation.",
+      "What if the life you're chasing is wearing you out? Payal Patnaik invites readers to step away from hustle and burnout. Drawing on her corporate leadership experience, yoga and meditation, she explores a way back from exhaustion towards energy, calm and presence. It is for working women, busy professionals and anyone ready to pause and find clarity.",
     themes: ["burnout", "clarity", "authenticity", "peace"],
     whoItsFor:
       "Working women, busy professionals, anyone who feels stuck in the chase.",
@@ -47,7 +47,7 @@ export const PAYAL_BOOK_DETAILS: Record<string, PayalBookDetails> = {
     subtitle: "A Gen X Mom, A Gen Z Son and a Lot of Downloading Issues",
     authorLabel: "Atharv Ram and Payal Patnaik",
     about:
-      "A look at the gap between two generations through a mother and son's point of view.",
+      "One family, two generations and plenty lost in translation. Atharv Ram and Payal Patnaik look at the gap between a Gen X mom and her Gen Z son. It is a book for parents and young people who want to understand each other a little better.",
     themes: ["family", "communication", "the generation gap"],
     whoItsFor: "Parents, teenagers and young adults.",
     amazonUrl: "https://amzn.in/d/0f6wPh80",
@@ -60,7 +60,7 @@ export const PAYAL_BOOK_DETAILS: Record<string, PayalBookDetails> = {
     title: "The HER in Her Story",
     authorLabel: "Anthology edited by Payal Patnaik",
     about:
-      "11 women share 11 stories, because every woman deserves to be heard.",
+      "Every woman has a story that deserves to be heard. Edited by Payal Patnaik, this anthology brings together 11 women and their 11 stories, giving each voice its own space.",
     themes: ["resilience", "identity", "women's voices"],
     whoItsFor: "Readers who love true, personal stories.",
     amazonUrl: "https://www.amazon.in/dp/8167445828",
