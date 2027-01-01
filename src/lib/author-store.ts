@@ -38,6 +38,8 @@ export interface AuthorProfile {
   tagline: string;
   photoUrl?: string;
   bio: string;
+  currentlyWriting?: string;
+  manuallyVerified?: boolean;
   websiteUrl?: string;
   isDemo?: boolean;
   books: AuthorBook[];

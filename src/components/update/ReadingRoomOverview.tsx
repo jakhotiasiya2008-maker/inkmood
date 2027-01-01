@@ -622,12 +622,11 @@ export function ReadingRoomRightPage({
 
       {/* Compact status + buy link pinned neatly at bottom */}
       <div className="mt-auto space-y-1.5 border-t border-[#3e271a]/25 pt-2">
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Reading status">
           {(
             [
               ["want_to_read", "Want to read"],
               ["reading", "Reading"],
-              ["paused", "Paused"],
               ["finished", "Finished"],
             ] as Array<[ReadingShelfStatus, string]>
           ).map(([val, label]) => {

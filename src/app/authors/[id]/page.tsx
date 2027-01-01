@@ -5,15 +5,23 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ArrowLeft,
+  BadgeCheck,
   BookOpen,
   Calendar,
   ExternalLink,
   Loader2,
   Megaphone,
   MessageSquare,
+  PenLine,
   Plus,
   SearchCheck,
 } from "lucide-react";
+import {
+  AUTHOR_HUB_SECTIONS,
+  formatHubTime,
+  loadAuthorHubData,
+  type AuthorHubThread,
+} from "@/lib/author-hub-store";
 import {
   getAuthorInitials,
   loadAuthorStore,
@@ -73,8 +81,14 @@ export default function AuthorProfilePage() {
   const [annDate, setAnnDate] = useState("");
   const [annNote, setAnnNote] = useState("");
 
+  // Currently writing + author discussion threads
+  const [editingCw, setEditingCw] = useState(false);
+  const [cwDraft, setCwDraft] = useState("");
+  const [hubThreads, setHubThreads] = useState<AuthorHubThread[]>([]);
+
   useEffect(() => {
     setStore(loadAuthorStore());
+    setHubThreads(loadAuthorHubData().threads);
   }, []);
 
   const author: AuthorProfile | undefined = store?.authors.find(
@@ -254,6 +268,11 @@ export default function AuthorProfilePage() {
   }
 
   const safePhoto = photoFailed ? null : safeAssetOrHttpUrl(author.photoUrl);
+  const authorHubThreads = hubThreads.filter(
+    (th) =>
+      th.authorId === author.id ||
+      th.authorName.trim().toLowerCase() === author.name.trim().toLowerCase()
+  );
 
   return (
     <main className="mx-auto max-w-4xl space-y-8 px-4 pb-16 pt-6 sm:px-6">
@@ -290,15 +309,77 @@ export default function AuthorProfilePage() {
             <h1 className="font-serif-display text-3xl font-semibold text-[var(--ink)]">
               {author.name}
             </h1>
+            {author.manuallyVerified && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#b58b42]/70 bg-[#3d2912] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#f5d98e]">
+                <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Verified
+              </span>
+            )}
             {author.isDemo && (
               <span className="rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-                Demo Profile
+                Sample
               </span>
             )}
           </div>
           <p className="mt-1 text-sm italic text-[var(--ink-muted)]">
             {author.tagline}
           </p>
+
+          {/* Currently writing (editable) */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
+            {!editingCw ? (
+              <>
+                <PenLine className="h-3.5 w-3.5 text-[var(--plum)]" aria-hidden="true" />
+                <span>
+                  <strong className="text-[var(--ink)]">Currently writing:</strong>{" "}
+                  {author.currentlyWriting || "Not shared yet"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCwDraft(author.currentlyWriting || "");
+                    setEditingCw(true);
+                  }}
+                  className="text-[11px] font-semibold underline hover:text-[var(--ink)]"
+                >
+                  Edit
+                </button>
+              </>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  updateAuthor((curr) => ({
+                    ...curr,
+                    currentlyWriting: cwDraft.trim() || undefined,
+                  }));
+                  setEditingCw(false);
+                }}
+                className="flex flex-wrap items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={cwDraft}
+                  onChange={(e) => setCwDraft(e.target.value)}
+                  placeholder="What are you working on?"
+                  className="rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1 text-xs text-[var(--ink)]"
+                />
+                <button
+                  type="submit"
+                  className="rounded-[2px] bg-[var(--plum)] px-2.5 py-1 text-[11px] font-semibold text-[#FAF7F1]"
+                >
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingCw(false)}
+                  className="rounded-[2px] border border-[var(--border-strong)] px-2.5 py-1 text-[11px]"
+                >
+                  Cancel
+                </button>
+              </form>
+            )}
+          </div>
           <div className="mt-3 space-y-2.5 text-sm leading-relaxed text-[var(--ink)]">
             {author.bio.split(/\n\n+/).map((para, idx) => (
               <p key={idx}>{renderAsteriskItalics(para)}</p>
@@ -815,10 +896,70 @@ export default function AuthorProfilePage() {
                   {post.body}
                 </p>
                 <p className="mt-2 text-[11px] text-[var(--ink-faint)]">
-                  {new Date(post.createdAt).toLocaleDateString()} · Demo post
+                  {new Date(post.createdAt).toLocaleDateString()} · Sample post
                 </p>
               </li>
             ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Author Discussion Threads (from Authors Gallery lounge) */}
+      <section aria-labelledby="author-threads-heading" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
+          <h2
+            id="author-threads-heading"
+            className="inline-flex items-center gap-2 font-serif-display text-2xl font-semibold text-[var(--ink)]"
+          >
+            <MessageSquare className="h-5 w-5 text-[var(--plum)]" aria-hidden="true" />
+            Discussion Threads
+          </h2>
+          <Link
+            href="/authors"
+            className="text-xs font-semibold text-[var(--plum)] underline"
+          >
+            Join the Authors Lounge →
+          </Link>
+        </div>
+
+        {authorHubThreads.length === 0 ? (
+          <p className="rounded-sm border border-[var(--border)] bg-[var(--bg-elevated)] p-6 text-center text-sm text-[var(--ink-muted)]">
+            No linked discussion threads yet. Start one in{" "}
+            <Link href="/authors" className="underline">
+              Meet the Author, Ask Me Anything, or Author&apos;s Corner
+            </Link>{" "}
+            and tag {author.name}.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {authorHubThreads.map((th) => {
+              const secLabel =
+                AUTHOR_HUB_SECTIONS.find((s) => s.id === th.section)?.label ||
+                th.section;
+              return (
+                <li
+                  key={th.id}
+                  className="rounded-sm border border-[var(--border)] bg-[var(--bg-elevated)] p-4 shadow-sm"
+                >
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span className="rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-0.5 font-semibold text-[var(--ink)]">
+                      {th.flair}
+                    </span>
+                    <span className="text-[var(--ink-muted)]">{secLabel}</span>
+                    <span className="text-[var(--ink-faint)]">
+                      · {formatHubTime(th.createdAt)} · {th.replies.length}{" "}
+                      {th.replies.length === 1 ? "reply" : "replies"}
+                    </span>
+                  </div>
+                  <h3 className="mt-1.5 font-serif-display text-lg font-semibold text-[var(--ink)]">
+                    {th.title}
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-[var(--ink-muted)]">
+                    {th.body}
+                  </p>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

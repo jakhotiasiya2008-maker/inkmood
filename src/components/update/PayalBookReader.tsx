@@ -244,6 +244,34 @@ export function PayalBookReader({
                 <p className="mt-1 text-[15px] italic text-[#5e4736]">
                   {details.authorLabel}
                 </p>
+                <div
+                  className="mt-2.5 flex flex-wrap justify-center gap-1.5"
+                  role="group"
+                  aria-label="Reading status"
+                >
+                  {(
+                    [
+                      ["want_to_read", "Want to read"],
+                      ["reading", "Reading"],
+                      ["finished", "Finished"],
+                    ] as const
+                  ).map(([val, label]) => {
+                    const active = record.status === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => onUpdateRecord({ status: val, dnf: false })}
+                        className={`mb-btn !px-3 !py-1 !text-[12px] ${
+                          active ? "mb-btn-active" : ""
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
               </header>
 
               <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-[145px_1fr]">

@@ -764,7 +764,8 @@ export default function InkmoodLandingPage() {
 
           {/* ONE dark old-wood bookcase: ALL 15 genre books in one row on top shelf; My Books & Available Books on lower shelf */}
           <div
-            className="im-wood-case !max-w-[960px]"
+            id="library-bookcase"
+            className="im-wood-case !max-w-[960px] scroll-mt-20"
             role="navigation"
             aria-label={`${BRAND_NAME} genre bookcase`}
           >
@@ -856,6 +857,46 @@ export default function InkmoodLandingPage() {
             <div className="im-wood-plank" aria-hidden="true" />
           </div>
 
+          {/* Three clickable doorway cards (below both bookshelves) */}
+          <section
+            aria-label="Explore Shelf Mate"
+            className="mt-7 grid w-full max-w-[960px] grid-cols-1 gap-3 sm:grid-cols-3"
+          >
+            <a
+              href="#library-bookcase"
+              className="group rounded-sm border border-[#c9a45c]/45 bg-[#22130b]/92 p-4 shadow-md transition hover:-translate-y-0.5 hover:border-[#ebd093] hover:bg-[#2d1a0f]"
+            >
+              <p className="font-serif-display text-lg font-semibold text-[#f7ecd2] group-hover:text-[#fce7ad]">
+                Browse the shelves
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#cbb691]">
+                Explore all 15 themed genre rooms on wooden bookcases.
+              </p>
+            </a>
+            <Link
+              href="/community"
+              className="group rounded-sm border border-[#c9a45c]/45 bg-[#22130b]/92 p-4 shadow-md transition hover:-translate-y-0.5 hover:border-[#ebd093] hover:bg-[#2d1a0f]"
+            >
+              <p className="font-serif-display text-lg font-semibold text-[#f7ecd2] group-hover:text-[#fce7ad]">
+                Discuss by genre
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#cbb691]">
+                Spill the Ink with spoiler-safe notes, polls &amp; rankings.
+              </p>
+            </Link>
+            <Link
+              href="/authors"
+              className="group rounded-sm border border-[#c9a45c]/45 bg-[#22130b]/92 p-4 shadow-md transition hover:-translate-y-0.5 hover:border-[#ebd093] hover:bg-[#2d1a0f]"
+            >
+              <p className="font-serif-display text-lg font-semibold text-[#f7ecd2] group-hover:text-[#fce7ad]">
+                Meet authors
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#cbb691]">
+                Discover new voices, portraits &amp; book launches.
+              </p>
+            </Link>
+          </section>
+
           {/* About Us section */}
           <section
             aria-labelledby="about-us-heading"
@@ -897,7 +938,13 @@ export default function InkmoodLandingPage() {
                 href="/authors"
                 className="sm-about-kicker font-semibold underline underline-offset-2"
               >
-                Explore Authors (demo)
+                Explore Authors
+              </Link>
+              <Link
+                href="/about"
+                className="sm-about-kicker font-semibold underline underline-offset-2"
+              >
+                Why I made Shelf Mate
               </Link>
               <Link
                 href="/authors-corner"

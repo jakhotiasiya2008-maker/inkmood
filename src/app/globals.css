@@ -3023,3 +3023,729 @@ select:focus-visible {
   outline: 2px solid #d4b168;
   outline-offset: 2px;
 }
+
+/* ============================================================
+   GENRE COMMUNITY NOTICEBOARD (Stage 1 Design)
+   Warm pinned parchment notes, wax-seal tags & soft candle glow
+   ============================================================ */
+
+.gc-banner {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(212, 177, 104, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 185, 0.16),
+    0 14px 30px rgba(0, 0, 0, 0.45);
+}
+
+.gc-parchment-card {
+  position: relative;
+  background-color: #f3e4c2;
+  background-image: radial-gradient(
+    ellipse at 30% 10%,
+    rgba(255, 248, 230, 0.85) 0%,
+    rgba(232, 209, 162, 0.65) 100%
+  );
+  color: #26180f;
+  border: 1px solid rgba(124, 82, 38, 0.42);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 248, 232, 0.45),
+    0 8px 20px rgba(0, 0, 0, 0.42);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gc-parchment-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 248, 232, 0.55),
+    0 14px 28px rgba(0, 0, 0, 0.52);
+}
+
+.gc-pin {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #f4d892, #a87b32 70%, #5c3f14 100%);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
+}
+
+.gc-wax-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 28%, #9b3540, #6d1f28 72%, #471118 100%);
+  color: #fdf4e1;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 224, 214, 0.35),
+    0 2px 5px rgba(32, 12, 10, 0.4);
+}
+
+.gc-rail-card {
+  background: linear-gradient(180deg, rgba(36, 21, 12, 0.94) 0%, rgba(24, 14, 8, 0.96) 100%);
+  border: 1px solid rgba(199, 162, 82, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 185, 0.1),
+    0 10px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* ============================================================
+   GENRE INNER ROOM THEMES — MYSTERY & PHILOSOPHY
+   One-room layout: bookshelves first, community directly below.
+   ============================================================ */
+
+/* --- MYSTERY: dim lamplight, deep navy & charcoal, light fog,
+   magnifying glass & case-file details --- */
+.genre-room[data-genre-theme="mystery"] {
+  position: relative;
+  background-color: #0b111a;
+  background-image:
+    radial-gradient(ellipse 68% 420px at 18% 0%, rgba(222, 184, 112, 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 80% 500px at 85% 22%, rgba(164, 188, 216, 0.09) 0%, transparent 70%),
+    radial-gradient(ellipse 90% 420px at 30% 62%, rgba(182, 202, 224, 0.07) 0%, transparent 72%),
+    linear-gradient(180deg, #0c131e 0%, #101824 45%, #0a1019 100%);
+  color: #e9edf3;
+}
+
+.genre-room[data-genre-theme="mystery"] .gl-case {
+  background: #0b1017;
+  border-top: 10px solid #1e2228;
+  border-bottom: 14px solid #16191e;
+  box-shadow:
+    inset 0 2px 0 rgba(192, 204, 220, 0.16),
+    0 24px 60px rgba(0, 0, 0, 0.85);
+}
+
+.genre-room[data-genre-theme="mystery"] .gl-row-wrap {
+  background: #0b1018;
+}
+
+.genre-room[data-genre-theme="mystery"] .gl-divider {
+  background-color: #242122;
+  background-image:
+    repeating-linear-gradient(
+      91deg,
+      rgba(6, 8, 12, 0.36) 0px,
+      rgba(6, 8, 12, 0.1) 2px,
+      transparent 2px,
+      transparent 5px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.72) 0%,
+      rgba(74, 68, 66, 0.22) 26%,
+      rgba(28, 30, 36, 0.14) 60%,
+      rgba(0, 0, 0, 0.78) 100%
+    );
+  box-shadow:
+    inset 1px 0 0 rgba(190, 204, 222, 0.12),
+    inset -1px 0 0 rgba(0, 0, 0, 0.78);
+}
+
+.genre-room[data-genre-theme="mystery"] .gl-bay {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(226, 190, 120, 0.13), transparent 62%),
+    radial-gradient(ellipse at 20% 85%, rgba(168, 188, 212, 0.08), transparent 65%),
+    linear-gradient(180deg, #090e16 0%, #131c29 48%, #18212f 100%);
+  box-shadow:
+    inset 0 22px 32px rgba(0, 0, 0, 0.82),
+    inset 12px 0 22px rgba(0, 0, 0, 0.65),
+    inset -12px 0 22px rgba(0, 0, 0, 0.65);
+}
+
+.genre-room[data-genre-theme="mystery"] .gl-plank {
+  background-color: #242122;
+  background-image:
+    repeating-linear-gradient(
+      1deg,
+      rgba(8, 10, 14, 0.3) 0px,
+      rgba(8, 10, 14, 0.08) 2px,
+      transparent 2px,
+      transparent 5px
+    ),
+    linear-gradient(180deg, #3b3532 0%, #262223 40%, #151417 85%, #0c0d11 100%);
+  border-top: 1px solid rgba(198, 208, 222, 0.2);
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.82),
+    inset 0 2px 3px rgba(226, 194, 130, 0.1);
+}
+
+.genre-room[data-genre-theme="mystery"] .carved-vine-crown {
+  background: linear-gradient(180deg, #25272d 0%, #191c22 58%, #101318 100%);
+  border-bottom-color: rgba(188, 202, 222, 0.2);
+}
+
+.genre-room[data-genre-theme="mystery"] .gc-banner {
+  border-color: rgba(180, 196, 218, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 232, 245, 0.12),
+    0 14px 32px rgba(0, 0, 0, 0.55);
+}
+
+.genre-room[data-genre-theme="mystery"] .gc-rail-card {
+  background: linear-gradient(180deg, rgba(18, 26, 38, 0.94) 0%, rgba(12, 18, 27, 0.96) 100%);
+  border-color: rgba(164, 184, 210, 0.32);
+}
+
+.genre-room[data-genre-theme="mystery"] .gc-parchment-card {
+  background-color: #ece6d5;
+  background-image: radial-gradient(
+    ellipse at 25% 10%,
+    rgba(248, 245, 236, 0.92) 0%,
+    rgba(222, 214, 192, 0.72) 100%
+  );
+  border-color: rgba(68, 76, 88, 0.45);
+}
+
+.genre-room[data-genre-theme="mystery"] .genre-room-rule {
+  border-color: rgba(176, 192, 214, 0.28);
+}
+
+/* --- PHILOSOPHY: light & airy, cream & pale stone, soft daylight,
+   marble & quill details --- */
+.genre-room[data-genre-theme="philosophy"] {
+  position: relative;
+  background-color: #f4efe6;
+  background-image:
+    radial-gradient(ellipse 75% 420px at 50% 0%, rgba(255, 253, 246, 0.95) 0%, transparent 68%),
+    radial-gradient(ellipse 65% 480px at 88% 35%, rgba(226, 218, 202, 0.55) 0%, transparent 72%),
+    linear-gradient(180deg, #f8f5ee 0%, #ede7da 50%, #f3eee4 100%);
+  color: #241f18;
+}
+
+.genre-room[data-genre-theme="philosophy"] .gl-case {
+  background: #e9e1d2;
+  border-top: 10px solid #c9b493;
+  border-bottom: 14px solid #b59d7a;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 252, 244, 0.7),
+    0 20px 44px rgba(84, 68, 44, 0.16);
+}
+
+.genre-room[data-genre-theme="philosophy"] .gl-row-wrap {
+  background: #efe9dc;
+}
+
+.genre-room[data-genre-theme="philosophy"] .gl-divider {
+  background-color: #c8b290;
+  background-image:
+    repeating-linear-gradient(
+      91deg,
+      rgba(128, 102, 68, 0.16) 0px,
+      rgba(128, 102, 68, 0.05) 2px,
+      transparent 2px,
+      transparent 5px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(104, 82, 52, 0.28) 0%,
+      rgba(255, 248, 232, 0.42) 32%,
+      rgba(214, 194, 160, 0.25) 68%,
+      rgba(104, 82, 52, 0.32) 100%
+    );
+  box-shadow:
+    inset 1px 0 0 rgba(255, 252, 244, 0.55),
+    inset -1px 0 0 rgba(104, 82, 52, 0.22);
+}
+
+.genre-room[data-genre-theme="philosophy"] .gl-bay {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 253, 246, 0.92), transparent 68%),
+    linear-gradient(180deg, #ede7db 0%, #f5f1e8 50%, #e6dfd0 100%);
+  box-shadow:
+    inset 0 14px 24px rgba(104, 86, 60, 0.12),
+    inset 10px 0 16px rgba(104, 86, 60, 0.09),
+    inset -10px 0 16px rgba(104, 86, 60, 0.09);
+}
+
+.genre-room[data-genre-theme="philosophy"] .gl-plank {
+  background-color: #c9b28f;
+  background-image:
+    repeating-linear-gradient(
+      1deg,
+      rgba(124, 98, 64, 0.14) 0px,
+      rgba(124, 98, 64, 0.04) 2px,
+      transparent 2px,
+      transparent 5px
+    ),
+    linear-gradient(180deg, #dec9a8 0%, #cbb490 42%, #b29973 86%, #9b825d 100%);
+  border-top: 1px solid rgba(255, 252, 242, 0.72);
+  box-shadow:
+    0 8px 18px rgba(84, 68, 44, 0.2),
+    inset 0 2px 3px rgba(255, 252, 242, 0.45);
+}
+
+.genre-room[data-genre-theme="philosophy"] .carved-vine-crown {
+  background: linear-gradient(180deg, #dfd2bc 0%, #cfc0a4 58%, #bda988 100%);
+  border-bottom-color: rgba(112, 92, 62, 0.28);
+}
+
+.genre-room[data-genre-theme="philosophy"] .genre-room-rule {
+  border-color: rgba(118, 98, 68, 0.24);
+}
+
+.genre-room[data-genre-theme="philosophy"] .gc-banner {
+  background:
+    radial-gradient(ellipse at 85% 20%, rgba(255, 253, 246, 0.9), transparent 60%),
+    linear-gradient(135deg, #fbf9f4 0%, #ece6d8 52%, #e4dccb 100%) !important;
+  border-color: rgba(138, 116, 82, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 10px 26px rgba(84, 68, 44, 0.12);
+}
+
+.genre-room[data-genre-theme="philosophy"] .gc-banner p,
+.genre-room[data-genre-theme="philosophy"] .gc-banner h2 {
+  color: #262018 !important;
+}
+
+.genre-room[data-genre-theme="philosophy"] .gc-rail-card {
+  background: linear-gradient(180deg, #fbf9f4 0%, #f1ebe0 100%);
+  border-color: rgba(138, 116, 82, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 8px 20px rgba(84, 68, 44, 0.1);
+}
+
+.genre-room[data-genre-theme="philosophy"] .gc-parchment-card {
+  background-color: #fffdf8;
+  background-image: radial-gradient(
+    ellipse at 30% 10%,
+    #ffffff 0%,
+    #f3ede1 100%
+  );
+  border-color: rgba(138, 116, 82, 0.36);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.7),
+    0 6px 18px rgba(84, 68, 44, 0.1);
+}
+
+/* High-contrast light-theme text overrides inside Philosophy room */
+.genre-room[data-genre-theme="philosophy"] #genre-community h2,
+.genre-room[data-genre-theme="philosophy"] #genre-community h3 {
+  color: #241e16;
+}
+
+.genre-room[data-genre-theme="philosophy"] #genre-community .gc-rail-card p,
+.genre-room[data-genre-theme="philosophy"] #genre-community .gc-rail-card span,
+.genre-room[data-genre-theme="philosophy"] #genre-community .gc-rail-card button,
+.genre-room[data-genre-theme="philosophy"] #genre-community .gc-rail-card li,
+.genre-room[data-genre-theme="philosophy"] #genre-community .gc-rail-card strong {
+  color: #2b241b;
+}
+
+.genre-room[data-genre-theme="philosophy"] #genre-community .gc-rail-card button:not(.brass-plate),
+.genre-room[data-genre-theme="philosophy"] #genre-community .gc-rail-card li,
+.genre-room[data-genre-theme="philosophy"] #genre-community .gc-rail-card input {
+  background-color: #f4efe6;
+  border-color: rgba(132, 110, 78, 0.36);
+  color: #241e16;
+}
+
+.genre-room[data-genre-theme="philosophy"] #genre-community [role="group"] > span {
+  color: #5a4d3b;
+}
+
+.genre-room[data-genre-theme="philosophy"] #genre-community [role="group"] button {
+  background-color: #ece5d6;
+  border-color: rgba(132, 110, 78, 0.38);
+  color: #2c2419;
+}
+
+.genre-room[data-genre-theme="philosophy"] #genre-community [role="group"] button[aria-pressed="true"] {
+  background-color: #463a28;
+  border-color: #463a28;
+  color: #faf5ea;
+}
+
+.genre-room[data-genre-theme="philosophy"] #genre-community .text-\[\#cbb691\],
+.genre-room[data-genre-theme="philosophy"] #genre-community .text-\[\#f5e7c8\],
+.genre-room[data-genre-theme="philosophy"] #genre-community .text-\[\#f7ecd2\] {
+  color: #4a3f30;
+}
+
+.genre-room[data-genre-theme="philosophy"] #genre-community .text-\[\#e4c580\] {
+  color: #6d5528;
+}
+
+/* Fix contrast for dark-filled pills, rank circles & avatar medallions inside Philosophy */
+.genre-room[data-genre-theme="philosophy"] #genre-community .bg-\[\#2d1a0f\],
+.genre-room[data-genre-theme="philosophy"] #genre-community .bg-\[\#331e11\],
+.genre-room[data-genre-theme="philosophy"] #genre-community .bg-\[\#3a2013\],
+.genre-room[data-genre-theme="philosophy"] #genre-community .bg-\[\#22130b\]\/90 {
+  background-color: #e6dcc8 !important;
+  color: #2b2216 !important;
+  border-color: rgba(124, 98, 64, 0.45) !important;
+}
+
+.genre-room[data-genre-theme="philosophy"] .gl-case .text-\[\#f2dfb6\],
+.genre-room[data-genre-theme="philosophy"] .gl-case .text-\[\#d8b66c\] {
+  color: #3d3121 !important;
+}
+
+.genre-room[data-genre-theme="philosophy"] .gl-case .text-\[\#b9a27c\] {
+  color: #63543d !important;
+}
+
+/* ============================================================
+   SHARED LIGHT-MODE CONTRAST FOR ROMANCE & SELF-HELP
+   (Mirrors Philosophy so every badge, poll & avatar is crisp)
+   ============================================================ */
+.genre-room[data-theme-mode="light"] #genre-community h2,
+.genre-room[data-theme-mode="light"] #genre-community h3 {
+  color: #241e18;
+}
+
+.genre-room[data-theme-mode="light"] #genre-community .gc-rail-card p,
+.genre-room[data-theme-mode="light"] #genre-community .gc-rail-card span,
+.genre-room[data-theme-mode="light"] #genre-community .gc-rail-card button,
+.genre-room[data-theme-mode="light"] #genre-community .gc-rail-card li,
+.genre-room[data-theme-mode="light"] #genre-community .gc-rail-card strong {
+  color: #2b221b;
+}
+
+.genre-room[data-theme-mode="light"] #genre-community .gc-rail-card button:not(.brass-plate),
+.genre-room[data-theme-mode="light"] #genre-community .gc-rail-card li,
+.genre-room[data-theme-mode="light"] #genre-community .gc-rail-card input {
+  background-color: rgba(255, 253, 250, 0.9);
+  border-color: rgba(132, 102, 82, 0.32);
+  color: #241e18;
+}
+
+.genre-room[data-theme-mode="light"] #genre-community [role="group"] > span {
+  color: #5a4b3d;
+}
+
+.genre-room[data-theme-mode="light"] #genre-community [role="group"] button {
+  background-color: rgba(255, 250, 245, 0.92);
+  border-color: rgba(132, 102, 82, 0.35);
+  color: #2c221a;
+}
+
+.genre-room[data-theme-mode="light"] #genre-community [role="group"] button[aria-pressed="true"] {
+  background-color: #4d352d;
+  border-color: #4d352d;
+  color: #fdf6ef;
+}
+
+.genre-room[data-theme-mode="light"] #genre-community .bg-\[\#2d1a0f\],
+.genre-room[data-theme-mode="light"] #genre-community .bg-\[\#331e11\],
+.genre-room[data-theme-mode="light"] #genre-community .bg-\[\#3a2013\],
+.genre-room[data-theme-mode="light"] #genre-community .bg-\[\#22130b\]\/90 {
+  background-color: #eadfd4 !important;
+  color: #2b201a !important;
+  border-color: rgba(124, 92, 74, 0.42) !important;
+}
+
+.genre-room[data-theme-mode="light"] #genre-community .bg-\[\#e4c580\] {
+  background-color: #dbc085 !important;
+  color: #24180d !important;
+}
+
+.genre-room[data-theme-mode="light"] #genre-community .bg-\[\#1a0f08\],
+.genre-room[data-theme-mode="light"] #genre-community .bg-\[\#170d07\]\/70,
+.genre-room[data-theme-mode="light"] #genre-community .bg-\[\#170d07\]\/75 {
+  background-color: #f3ece4 !important;
+  border-color: rgba(124, 96, 78, 0.3) !important;
+}
+
+.genre-room[data-theme-mode="light"] #genre-community .text-\[\#cbb691\],
+.genre-room[data-theme-mode="light"] #genre-community .text-\[\#f5e7c8\],
+.genre-room[data-theme-mode="light"] #genre-community .text-\[\#f7ecd2\] {
+  color: #4a3a2f;
+}
+
+.genre-room[data-theme-mode="light"] #genre-community .text-\[\#e4c580\] {
+  color: #6d4f28;
+}
+
+.genre-room[data-theme-mode="light"] .gl-case .text-\[\#f2dfb6\],
+.genre-room[data-theme-mode="light"] .gl-case .text-\[\#d8b66c\] {
+  color: #3a2d21 !important;
+}
+
+.genre-room[data-theme-mode="light"] .gl-case .text-\[\#b9a27c\] {
+  color: #635141 !important;
+}
+
+/* --- FANTASY: candlelit tavern, deep green & gold, maps & wax seals --- */
+.genre-room[data-genre-theme="fantasy"] {
+  background:
+    radial-gradient(ellipse 68% 420px at 50% 0%, rgba(244, 186, 84, 0.16) 0%, transparent 65%),
+    linear-gradient(180deg, #0f1b15 0%, #14241c 48%, #0d1611 100%);
+}
+.genre-room[data-genre-theme="fantasy"] .gl-case {
+  background: #101c16;
+  border-top-color: #2b3a24;
+  border-bottom-color: #212e1b;
+}
+.genre-room[data-genre-theme="fantasy"] .gl-bay {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(246, 192, 92, 0.18), transparent 65%),
+    linear-gradient(180deg, #0d1912 0%, #16291f 52%, #1d2d1d 100%);
+}
+.genre-room[data-genre-theme="fantasy"] .gl-divider,
+.genre-room[data-genre-theme="fantasy"] .gl-plank {
+  background-color: #3b2a16;
+}
+.genre-room[data-genre-theme="fantasy"] .gc-rail-card {
+  background: linear-gradient(180deg, rgba(20, 34, 26, 0.94) 0%, rgba(14, 23, 18, 0.96) 100%);
+  border-color: rgba(214, 178, 96, 0.38);
+}
+
+/* --- ROMANCE: warm blush & rose, pressed flowers, letters (light) --- */
+.genre-room[data-genre-theme="romance"] {
+  background:
+    radial-gradient(ellipse 72% 420px at 50% 0%, rgba(255, 245, 243, 0.95) 0%, transparent 68%),
+    linear-gradient(180deg, #fbf0ef 0%, #f3e0df 52%, #f8eae8 100%);
+  color: #331e21;
+}
+.genre-room[data-genre-theme="romance"] .gl-case {
+  background: #eedad9;
+  border-top: 10px solid #c99d99;
+  border-bottom: 14px solid #b48480;
+  box-shadow: 0 20px 44px rgba(108, 56, 62, 0.16);
+}
+.genre-room[data-genre-theme="romance"] .gl-row-wrap { background: #f2e1e0; }
+.genre-room[data-genre-theme="romance"] .gl-bay {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 248, 246, 0.92), transparent 68%),
+    linear-gradient(180deg, #f5e5e4 0%, #f9efee 50%, #edd7d6 100%);
+  box-shadow: inset 0 12px 22px rgba(122, 68, 72, 0.1);
+}
+.genre-room[data-genre-theme="romance"] .gl-divider {
+  background: linear-gradient(90deg, #ba8e89 0%, #d9b5b0 48%, #a67873 100%);
+}
+.genre-room[data-genre-theme="romance"] .gl-plank {
+  background: linear-gradient(180deg, #dfb8b3 0%, #c89c97 48%, #ab7c77 100%);
+  border-top: 1px solid rgba(255, 248, 246, 0.72);
+}
+.genre-room[data-genre-theme="romance"] .carved-vine-crown {
+  background: linear-gradient(180deg, #e5c6c3 0%, #d3aba7 60%, #be928d 100%);
+}
+.genre-room[data-genre-theme="romance"] .gc-banner {
+  background: linear-gradient(135deg, #fff8f7 0%, #f5e1e0 55%, #edd2d1 100%) !important;
+  border-color: rgba(162, 102, 106, 0.35);
+}
+.genre-room[data-genre-theme="romance"] .gc-banner p,
+.genre-room[data-genre-theme="romance"] .gc-banner h2 {
+  color: #361d22 !important;
+}
+.genre-room[data-genre-theme="romance"] .gc-rail-card {
+  background: linear-gradient(180deg, #fff9f8 0%, #f5e7e6 100%);
+  border-color: rgba(162, 102, 106, 0.32);
+}
+.genre-room[data-genre-theme="romance"] .gc-parchment-card {
+  background: linear-gradient(180deg, #fffdfc 0%, #f8eceb 100%);
+  border-color: rgba(162, 102, 106, 0.32);
+}
+
+/* --- HORROR: near-black with muted red, flickering candle --- */
+.genre-room[data-genre-theme="horror"] {
+  background:
+    radial-gradient(ellipse 65% 380px at 50% 0%, rgba(168, 48, 56, 0.16) 0%, transparent 65%),
+    linear-gradient(180deg, #0d080a 0%, #160c10 48%, #090608 100%);
+}
+.genre-room[data-genre-theme="horror"] .gl-case {
+  background: #0c0709;
+  border-top-color: #291318;
+  border-bottom-color: #1c0c10;
+}
+.genre-room[data-genre-theme="horror"] .gl-bay {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(190, 62, 68, 0.15), transparent 64%),
+    linear-gradient(180deg, #0b0608 0%, #180c10 55%, #1c0e12 100%);
+}
+.genre-room[data-genre-theme="horror"] .gl-divider,
+.genre-room[data-genre-theme="horror"] .gl-plank {
+  background-color: #251317;
+}
+.genre-room[data-genre-theme="horror"] .gc-rail-card {
+  background: linear-gradient(180deg, rgba(28, 13, 17, 0.95) 0%, rgba(16, 8, 10, 0.97) 100%);
+  border-color: rgba(168, 72, 82, 0.36);
+}
+
+/* --- SCIENCE FICTION: midnight blue, cool cyan glow, star charts --- */
+.genre-room[data-genre-theme="science-fiction"] {
+  background:
+    radial-gradient(ellipse 72% 400px at 50% 0%, rgba(92, 204, 224, 0.14) 0%, transparent 65%),
+    linear-gradient(180deg, #09131b 0%, #0f202c 48%, #081017 100%);
+}
+.genre-room[data-genre-theme="science-fiction"] .gl-case {
+  background: #0a141d;
+  border-top-color: #1b2f3d;
+  border-bottom-color: #13222d;
+}
+.genre-room[data-genre-theme="science-fiction"] .gl-bay {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(114, 212, 228, 0.16), transparent 62%),
+    linear-gradient(180deg, #081118 0%, #102330 52%, #132938 100%);
+}
+.genre-room[data-genre-theme="science-fiction"] .gl-divider,
+.genre-room[data-genre-theme="science-fiction"] .gl-plank {
+  background-color: #1c2e3a;
+  background-image: linear-gradient(180deg, #273e4e 0%, #192935 60%, #111c25 100%);
+}
+.genre-room[data-genre-theme="science-fiction"] .carved-vine-crown {
+  background: linear-gradient(180deg, #1b2e3c 0%, #12212c 100%);
+}
+.genre-room[data-genre-theme="science-fiction"] .gc-rail-card {
+  background: linear-gradient(180deg, rgba(14, 30, 42, 0.94) 0%, rgba(10, 21, 30, 0.96) 100%);
+  border-color: rgba(114, 204, 220, 0.34);
+}
+
+/* --- CLASSICS: rich mahogany & antique parchment --- */
+.genre-room[data-genre-theme="classics"] {
+  background:
+    radial-gradient(ellipse 68% 400px at 50% 0%, rgba(226, 184, 108, 0.15) 0%, transparent 65%),
+    linear-gradient(180deg, #1d110b 0%, #2a180f 48%, #160d08 100%);
+}
+.genre-room[data-genre-theme="classics"] .gc-rail-card {
+  background: linear-gradient(180deg, rgba(42, 24, 15, 0.94) 0%, rgba(28, 16, 10, 0.96) 100%);
+}
+
+/* --- HISTORICAL FICTION: warm sepia, burnt sienna & aged walnut --- */
+.genre-room[data-genre-theme="historical-fiction"] {
+  background:
+    radial-gradient(ellipse 68% 400px at 50% 0%, rgba(218, 162, 96, 0.14) 0%, transparent 65%),
+    linear-gradient(180deg, #21150e 0%, #301f14 48%, #19100a 100%);
+}
+.genre-room[data-genre-theme="historical-fiction"] .gc-rail-card {
+  background: linear-gradient(180deg, rgba(48, 31, 20, 0.94) 0%, rgba(32, 20, 13, 0.96) 100%);
+}
+
+/* --- YOUNG ADULT CONTEMPORARY: golden hour peach, sage & honey-oak --- */
+.genre-room[data-genre-theme="ya"] {
+  background:
+    radial-gradient(ellipse 70% 420px at 50% 0%, rgba(244, 200, 128, 0.18) 0%, transparent 65%),
+    linear-gradient(180deg, #15221d 0%, #22332c 46%, #2b1d12 100%);
+}
+.genre-room[data-genre-theme="ya"] .gc-rail-card {
+  background: linear-gradient(180deg, rgba(32, 46, 40, 0.94) 0%, rgba(22, 32, 28, 0.96) 100%);
+  border-color: rgba(236, 198, 128, 0.36);
+}
+
+/* --- POETRY: dusty plum & dark cherry wood --- */
+.genre-room[data-genre-theme="poetry"] {
+  background:
+    radial-gradient(ellipse 68% 400px at 50% 0%, rgba(214, 152, 196, 0.14) 0%, transparent 65%),
+    linear-gradient(180deg, #1b1019 0%, #291826 48%, #140c13 100%);
+}
+.genre-room[data-genre-theme="poetry"] .gc-rail-card {
+  background: linear-gradient(180deg, rgba(40, 23, 37, 0.94) 0%, rgba(26, 15, 24, 0.96) 100%);
+  border-color: rgba(216, 170, 202, 0.34);
+}
+
+/* --- ADVENTURE: warm terracotta, deep forest & weathered teak --- */
+.genre-room[data-genre-theme="adventure"] {
+  background:
+    radial-gradient(ellipse 70% 400px at 50% 0%, rgba(230, 148, 86, 0.16) 0%, transparent 65%),
+    linear-gradient(180deg, #1d120c 0%, #331e14 48%, #160e09 100%);
+}
+.genre-room[data-genre-theme="adventure"] .gc-rail-card {
+  background: linear-gradient(180deg, rgba(48, 28, 18, 0.94) 0%, rgba(30, 18, 11, 0.96) 100%);
+}
+
+/* --- BIOGRAPHY: deep chestnut & muted ochre --- */
+.genre-room[data-genre-theme="biography"] {
+  background:
+    radial-gradient(ellipse 68% 400px at 50% 0%, rgba(218, 176, 110, 0.14) 0%, transparent 65%),
+    linear-gradient(180deg, #1c130d 0%, #2d1e14 48%, #150e09 100%);
+}
+.genre-room[data-genre-theme="biography"] .gc-rail-card {
+  background: linear-gradient(180deg, rgba(44, 29, 19, 0.94) 0%, rgba(28, 19, 13, 0.96) 100%);
+}
+
+/* --- GRAPHIC NOVELS: charcoal, mustard & olive-dark wood --- */
+.genre-room[data-genre-theme="graphic-novels"] {
+  background:
+    radial-gradient(ellipse 68% 400px at 50% 0%, rgba(214, 196, 108, 0.14) 0%, transparent 65%),
+    linear-gradient(180deg, #141711 0%, #22261b 48%, #10120e 100%);
+}
+.genre-room[data-genre-theme="graphic-novels"] .gc-rail-card {
+  background: linear-gradient(180deg, rgba(34, 38, 27, 0.94) 0%, rgba(22, 25, 18, 0.96) 100%);
+  border-color: rgba(206, 194, 112, 0.34);
+}
+
+/* --- NON-FICTION: crisp dark slate, muted brass & medium oak --- */
+.genre-room[data-genre-theme="non-fiction"] {
+  background:
+    radial-gradient(ellipse 68% 400px at 50% 0%, rgba(196, 180, 128, 0.12) 0%, transparent 65%),
+    linear-gradient(180deg, #141719 0%, #202426 48%, #101214 100%);
+}
+.genre-room[data-genre-theme="non-fiction"] .gc-rail-card {
+  background: linear-gradient(180deg, rgba(30, 34, 37, 0.94) 0%, rgba(20, 23, 25, 0.96) 100%);
+  border-color: rgba(196, 182, 136, 0.3);
+}
+
+/* --- SELF-HELP: soft warm ivory, calm sage & pale sunlit ash (light) --- */
+.genre-room[data-genre-theme="self-help"] {
+  background:
+    radial-gradient(ellipse 75% 420px at 50% 0%, rgba(255, 254, 248, 0.95) 0%, transparent 68%),
+    linear-gradient(180deg, #f5f5ee 0%, #e5e8dd 52%, #f1f2ea 100%);
+  color: #242921;
+}
+.genre-room[data-genre-theme="self-help"] .gl-case {
+  background: #e1e3d7;
+  border-top: 10px solid #a9b09a;
+  border-bottom: 14px solid #8f9780;
+  box-shadow: 0 20px 44px rgba(56, 68, 48, 0.14);
+}
+.genre-room[data-genre-theme="self-help"] .gl-row-wrap { background: #e8e9df; }
+.genre-room[data-genre-theme="self-help"] .gl-bay {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 254, 248, 0.92), transparent 68%),
+    linear-gradient(180deg, #eceee5 0%, #f4f5ee 50%, #e1e4d9 100%);
+}
+.genre-room[data-genre-theme="self-help"] .gl-divider {
+  background: linear-gradient(90deg, #9ea691 0%, #c6ccb8 50%, #8c9480 100%);
+}
+.genre-room[data-genre-theme="self-help"] .gl-plank {
+  background: linear-gradient(180deg, #cbd0bc 0%, #aeb5a0 52%, #8e9680 100%);
+  border-top: 1px solid rgba(255, 254, 248, 0.72);
+}
+.genre-room[data-genre-theme="self-help"] .carved-vine-crown {
+  background: linear-gradient(180deg, #d3d7c6 0%, #bfc4b1 60%, #a9af9b 100%);
+}
+.genre-room[data-genre-theme="self-help"] .gc-banner {
+  background: linear-gradient(135deg, #fbfcf7 0%, #e7ece0 55%, #dce3d4 100%) !important;
+  border-color: rgba(112, 126, 98, 0.35);
+}
+.genre-room[data-genre-theme="self-help"] .gc-banner p,
+.genre-room[data-genre-theme="self-help"] .gc-banner h2 {
+  color: #242a20 !important;
+}
+.genre-room[data-genre-theme="self-help"] .gc-rail-card {
+  background: linear-gradient(180deg, #fcfdf9 0%, #eef1e8 100%);
+  border-color: rgba(112, 126, 98, 0.32);
+}
+.genre-room[data-genre-theme="self-help"] .gc-parchment-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f3ea 100%);
+  border-color: rgba(112, 126, 98, 0.32);
+}
+
+.genre-room[data-genre-theme="philosophy"] #genre-community .bg-\[\#e4c580\] {
+  background-color: #d9be82 !important;
+  color: #24190c !important;
+}
+
+.genre-room[data-genre-theme="philosophy"] #genre-community .bg-\[\#1a0f08\],
+.genre-room[data-genre-theme="philosophy"] #genre-community .bg-\[\#170d07\]\/70,
+.genre-room[data-genre-theme="philosophy"] #genre-community .bg-\[\#170d07\]\/75 {
+  background-color: #efe9dc !important;
+  border-color: rgba(124, 98, 64, 0.32) !important;
+}
+
+.genre-room[data-genre-theme="philosophy"] #genre-community .gc-rail-card span.text-\[\#f7ecd2\],
+.genre-room[data-genre-theme="philosophy"] #genre-community .gc-parchment-card span.text-\[\#f7ecd2\] {
+  color: #2b2216 !important;
+}

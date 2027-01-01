@@ -44,8 +44,8 @@ export default function CommunityPage() {
             </h1>
           </div>
           <p className="mt-1.5 max-w-2xl text-sm text-[#d9c5a0]">
-            Choose a genre, join the conversation and share what you felt.
-            Spoilers stay hidden until you tap.
+            Choose a genre and Spill the Ink. Posts are currently saved only in
+            this browser — spoilers stay hidden until you tap.
           </p>
 
           {/* Genre list matching the library bookcase */}

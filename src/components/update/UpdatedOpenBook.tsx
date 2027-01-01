@@ -11,6 +11,7 @@ import type {
   SpoilerMode,
 } from "@/lib/library-store";
 import { BRAND_NAME } from "@/lib/brand";
+import { ENABLE_BOOK_CAFE } from "@/lib/feature-flags";
 import { getTrackUnit } from "@/lib/spoiler-shield";
 import { getBookRecord } from "@/lib/library-store";
 import {
@@ -35,7 +36,12 @@ const stopFlip = (e: React.SyntheticEvent) => e.stopPropagation();
 const CONTENTS_ITEMS = [
   { num: "I", title: "Overview", subtitle: "Reading room, details & similar books", page: 2 },
   { num: "II", title: "Reviews", subtitle: "Half stars, craft ratings & reactions", page: 4 },
-  { num: "III", title: "My Mementos", subtitle: "Private quotes, notes & keepsakes", page: 8 },
+  {
+    num: "III",
+    title: "My Mementos",
+    subtitle: "Private quotes, notes & keepsakes",
+    page: ENABLE_BOOK_CAFE ? 8 : 6,
+  },
 ] as const;
 
 export function UpdatedOpenBook({
@@ -161,6 +167,32 @@ export function UpdatedOpenBook({
   // Reset cover fallback when book changes
   useEffect(() => {
     setCoverBroken(false);
+  }, [book.open_library_key]);
+
+  // Redirect any old café links/hashes cleanly to the book's Overview page when café is disabled
+  useEffect(() => {
+    if (ENABLE_BOOK_CAFE || typeof window === "undefined") return;
+    const hash = window.location.hash.toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    const view = (params.get("view") || params.get("tab") || "").toLowerCase();
+    const isOldCafeLink =
+      hash.includes("cafe") ||
+      hash.includes("small-cafe") ||
+      hash.includes("big-cafe") ||
+      view.includes("cafe");
+    if (isOldCafeLink) {
+      params.delete("view");
+      params.delete("tab");
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`;
+      window.history.replaceState(null, "", nextUrl);
+      currentRef.current = 2;
+      try {
+        flipRef.current?.flip(2, "bottom");
+      } catch {
+        // Flip instance may not be mounted yet; startPage handles it
+      }
+    }
   }, [book.open_library_key]);
 
   // Lock background scroll while open
@@ -796,10 +828,14 @@ export function UpdatedOpenBook({
               store={store}
               shieldOn={shieldOn}
               patch={patch}
-              onAddCharacter={() => {
-                setCafeView("characters");
-                flipTo(spreadMode ? 6 : 7);
-              }}
+              onAddCharacter={
+                ENABLE_BOOK_CAFE
+                  ? () => {
+                      setCafeView("characters");
+                      flipTo(spreadMode ? 6 : 7);
+                    }
+                  : undefined
+              }
             />
           </section>
 
@@ -819,37 +855,41 @@ export function UpdatedOpenBook({
             />
           </section>
 
-          {/* STAGE 5 & 6: COMMUNITY — THE BOOK CAFE (PAGES 6–7) */}
-          <section
-            className={`ub-page mb-page ${spreadMode ? "left" : "right"}`}
-            data-density="soft"
-          >
-            <BookCafeLeftPage
-              record={record}
-              selectedChapter={selectedChapter}
-              activeView={cafeView}
-              shieldOn={shieldOn}
-              spoilerMode={spoilerMode}
-              onSelectChapter={setSelectedChapter}
-              onSelectView={setCafeView}
-              onOpenReflection={() => setShowReflection(true)}
-              patch={patch}
-            />
-          </section>
-          <section className="ub-page mb-page right" data-density="soft">
-            <BookCafeRightPage
-              bookKey={book.open_library_key}
-              bookTitle={book.title}
-              bookAuthor={book.author}
-              bookCoverUrl={book.cover_url}
-              record={record}
-              chapter={selectedChapter}
-              activeView={cafeView}
-              shieldOn={shieldOn}
-              spoilerMode={spoilerMode}
-              patch={patch}
-            />
-          </section>
+          {/* STAGE 5 & 6: COMMUNITY — THE BOOK CAFE (behind ENABLE_BOOK_CAFE flag) */}
+          {ENABLE_BOOK_CAFE && (
+            <>
+              <section
+                className={`ub-page mb-page ${spreadMode ? "left" : "right"}`}
+                data-density="soft"
+              >
+                <BookCafeLeftPage
+                  record={record}
+                  selectedChapter={selectedChapter}
+                  activeView={cafeView}
+                  shieldOn={shieldOn}
+                  spoilerMode={spoilerMode}
+                  onSelectChapter={setSelectedChapter}
+                  onSelectView={setCafeView}
+                  onOpenReflection={() => setShowReflection(true)}
+                  patch={patch}
+                />
+              </section>
+              <section className="ub-page mb-page right" data-density="soft">
+                <BookCafeRightPage
+                  bookKey={book.open_library_key}
+                  bookTitle={book.title}
+                  bookAuthor={book.author}
+                  bookCoverUrl={book.cover_url}
+                  record={record}
+                  chapter={selectedChapter}
+                  activeView={cafeView}
+                  shieldOn={shieldOn}
+                  spoilerMode={spoilerMode}
+                  patch={patch}
+                />
+              </section>
+            </>
+          )}
 
           {/* STAGE 10: MY MEMENTOS + FINISHED PASSPORT STAMP (PAGES 8–9) */}
           <section
